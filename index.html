@@ -2497,7 +2497,7 @@
 
     if (actorId !== null && move){
       const justDealt = st.lastAnim && (st.lastAnim.type === 'DEAL' || st.lastAnim.type === 'BITO' || st.lastAnim.type === 'TAKE');
-      const delay = getAIDelayMs(st.table.length === 0) + (justDealt ? 750 : 0);
+      const delay = getAIDelayMs(st.table.length === 0) + (justDealt ? 1100 : 0);
       app.aiTimer = setTimeout(() => {
         if (!app.gameState || app.gameState.phase !== 'playing' || app.gameState.pendingResolution) return;
         const freshMove = DurniusEngine.chooseAIMove(app.gameState, actorId);
@@ -2534,10 +2534,17 @@
     const dur = opts.duration || 280;
 
     if (ghost.animate){
-      const anim = ghost.animate([
-        { transform: `translate3d(0,0,0) rotate(${rotStart}deg) scale(${opts.scaleStart || 1})`, opacity: 1 },
-        { transform: `translate3d(${dx}px,${dy}px,0) rotate(${rotEnd}deg) scale(${opts.scaleEnd || 1})`, opacity: opts.fadeOut ? 0.15 : 1 }
-      ], { duration: dur, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+      const keyframes = opts.fadeOut
+        ? [
+            { transform: `translate3d(0,0,0) rotate(${rotStart}deg) scale(${opts.scaleStart || 1})`, opacity: 1, offset: 0 },
+            { transform: `translate3d(${dx * 0.78}px,${dy * 0.78}px,0) rotate(${rotEnd * 0.8}deg) scale(${((opts.scaleStart || 1) + (opts.scaleEnd || 1)) * 0.5})`, opacity: 0.95, offset: 0.75 },
+            { transform: `translate3d(${dx}px,${dy}px,0) rotate(${rotEnd}deg) scale(${opts.scaleEnd || 1})`, opacity: 0, offset: 1 }
+          ]
+        : [
+            { transform: `translate3d(0,0,0) rotate(${rotStart}deg) scale(${opts.scaleStart || 1})`, opacity: 1 },
+            { transform: `translate3d(${dx}px,${dy}px,0) rotate(${rotEnd}deg) scale(${opts.scaleEnd || 1})`, opacity: 1 }
+          ];
+      const anim = ghost.animate(keyframes, { duration: dur, easing: 'cubic-bezier(.22,.85,.3,1)', fill: 'forwards' });
       anim.onfinish = () => ghost.remove();
     } else {
       setTimeout(() => ghost.remove(), dur);
@@ -2576,12 +2583,14 @@
     const cards = $('tableCards').querySelectorAll('.card');
     cards.forEach((cEl, i) => {
       const r = cEl.getBoundingClientRect();
-      animateFlyCard(cEl.dataset.card || null, trumpSuit, r, targetRect, {
-        duration: 320 + i * 35,
-        rotEnd: fadeOut ? 18 : -8,
-        scaleEnd: 0.65,
-        fadeOut
-      });
+      setTimeout(() => {
+        animateFlyCard(cEl.dataset.card || null, trumpSuit, r, targetRect, {
+          duration: 560,
+          rotEnd: fadeOut ? 14 : -8,
+          scaleEnd: 0.58,
+          fadeOut
+        });
+      }, i * 55);
     });
   }
 
@@ -2591,7 +2600,7 @@
     const fromR = dEl.getBoundingClientRect();
     const start = { left: fromR.left + fromR.width * 0.28 - 25, top: fromR.top + 8, width: 50, height: 72 };
     let seq = 0;
-    const baseDelay = isInitialDeal ? 120 : 320;
+    const baseDelay = isInitialDeal ? 120 : 620;
     for (const pl of vs.players){
       if (pl.id === vs.viewerId) continue;
       if (anim && anim.type === 'TAKE' && pl.id === anim.actor) continue;
@@ -3007,7 +3016,9 @@
     const mid = (count - 1) / 2;
 
     const newlyDealtEls = [];
-    const animateMyDeal = isInitialDeal || (deckDealt && !(anim && anim.type === 'TAKE' && anim.actor === vs.viewerId));
+    const newlyTakenEls = [];
+    const iJustTook = !!(anim && anim.type === 'TAKE' && anim.actor === vs.viewerId);
+    const animateMyDeal = isInitialDeal || (deckDealt && !iJustTook);
 
     myHand.forEach((cardId, idx) => {
       const canPlay = playableSet.has(cardId);
@@ -3031,15 +3042,33 @@
       handEl.appendChild(el);
       if (animateMyDeal && !prevHandSnap.has(cardId)){
         newlyDealtEls.push(el);
+      } else if (iJustTook && !prevHandSnap.has(cardId)){
+        newlyTakenEls.push(el);
       }
     });
+
+    // When you take cards from the table, reveal them gently right as the sweep lands in your hand
+    if (newlyTakenEls.length > 0){
+      newlyTakenEls.forEach((el, i) => {
+        el.style.transition = 'none';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-18px) scale(0.88)';
+        el.getBoundingClientRect();
+        setTimeout(() => {
+          el.style.transition = 'transform 260ms cubic-bezier(.2,.85,.3,1), opacity 220ms ease';
+          el.style.opacity = '1';
+          el.style.transform = '';
+          setTimeout(() => { el.style.transition = ''; el.style.opacity = ''; }, 300);
+        }, 420 + i * 45);
+      });
+    }
 
     // Staggered FLIP deal animation from deck into hand & opponents
     if (newlyDealtEls.length > 0){
       const dEl = $('deckWrap');
       if (dEl){
         const deckR = dEl.getBoundingClientRect();
-        const baseDelay = isInitialDeal ? 120 : 320;
+        const baseDelay = isInitialDeal ? 120 : 620;
         newlyDealtEls.forEach((el, i) => {
           const toR = el.getBoundingClientRect();
           const dx = (deckR.left + deckR.width / 2) - (toR.left + toR.width / 2);
