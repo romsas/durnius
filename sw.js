@@ -1,5 +1,5 @@
 /* Durnius — lightweight Service Worker (network-first HTML, cache-first assets) */
-const CACHE_NAME = 'durnius-v2';
+const CACHE_NAME = 'durnius-v3';
 const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg'];
 const OFFLINE_PAGE = './index.html';
 

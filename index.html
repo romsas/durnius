@@ -182,6 +182,32 @@
     transform-origin:bottom center;
   }
   .mini-card:first-child{margin-left:0;}
+  .mini-card.shame{
+    background:
+      repeating-linear-gradient(45deg, rgba(132,169,44,.28) 0 3px, transparent 3px 6px),
+      linear-gradient(160deg,#4b5320,#26210c);
+    border-color:#9ab833;
+    position:relative;
+    overflow:hidden;
+  }
+  .mini-card.shame::after{
+    content:"💩";
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:10px;line-height:1;opacity:.92;
+  }
+  .mini-card.shame:nth-child(3n+2)::after{content:"🤮";}
+  .mini-card.shame:nth-child(3n)::after{content:"🪳";}
+  .opp.shame-loser{
+    border-color:rgba(154,184,51,.85)!important;
+    background:rgba(46,54,18,.68)!important;
+    box-shadow:0 0 14px rgba(132,169,44,.32)!important;
+  }
+  .shame-tag{
+    display:inline-flex;align-items:center;gap:3px;
+    background:rgba(132,169,44,.24);border:1px solid #9ab833;color:#e4f79c;
+    border-radius:999px;padding:1px 6px;font-size:9.5px;font-weight:900;
+    letter-spacing:.2px;vertical-align:middle;margin-left:4px;
+  }
   .opp-badge{
     position:absolute;right:0;bottom:-2px;z-index:10;
     min-width:22px;height:22px;padding:0 6px;border-radius:999px;
@@ -308,6 +334,41 @@
       linear-gradient(160deg,#14503a,#0a3325);
     border:2px solid var(--gold-dim);
   }
+  .card.back.shame{
+    background:
+      radial-gradient(circle at 22% 24%, rgba(163,230,53,.24), transparent 42%),
+      radial-gradient(circle at 78% 76%, rgba(120,53,15,.42), transparent 46%),
+      linear-gradient(160deg,#4d5721,#29230d);
+    border:2px solid #9ab833;
+    overflow:hidden;
+  }
+  .card.back.shame .shame-back-wrap{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:4px 2px;pointer-events:none;
+  }
+  .card.back.shame .shame-back-icons{
+    font-size:calc(var(--card-w)*0.24);line-height:1;letter-spacing:1px;
+  }
+  .card.back.shame .shame-back-lbl{
+    background:rgba(20,18,6,.82);color:#d9f99d;border:1px solid #9ab833;
+    border-radius:4px;padding:1px 4px;font-size:calc(var(--card-w)*0.16);
+    font-weight:900;letter-spacing:.6px;
+  }
+  .card.shame-face{
+    background:
+      radial-gradient(circle at 18% 82%, rgba(113,130,36,.28), transparent 40%),
+      radial-gradient(circle at 84% 18%, rgba(120,83,24,.22), transparent 36%),
+      linear-gradient(160deg,#e9e8be,#cfd196);
+    border:1.8px solid #7c8f29;
+    overflow:hidden;
+  }
+  .card.shame-face .shame-wm{
+    position:absolute;inset:0;pointer-events:none;z-index:0;
+    display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+    padding:18% 6%;opacity:.26;font-size:calc(var(--card-w)*0.24);line-height:1;
+    filter:saturate(1.1);
+  }
+  .card.shame-face .corner, .card.shame-face .pip{z-index:1;}
   .card.trump{border:2px solid var(--gold);box-shadow:0 2px 7px rgba(212,175,55,.45);}
   .card.playable{cursor:grab;transform:translateY(-6px);touch-action:none;}
   .card.playable::after{
@@ -399,6 +460,38 @@
     22%{transform:translate(-50%,-10px) scale(1);}
     80%{opacity:1;transform:translate(-50%,-14px) scale(1);}
     100%{opacity:0;transform:translate(-50%,-28px) scale(.92);}
+  }
+  #roastBanner{
+    position:fixed; left:50%; top:45%; transform:translate(-50%,-50%) scale(.75);
+    z-index:9600; pointer-events:none; opacity:0;
+    max-width:min(88vw, 390px); text-align:center;
+    padding:14px 20px; border-radius:18px;
+    background:linear-gradient(165deg, rgba(64,20,14,.96), rgba(32,14,10,.96));
+    border:2px solid #facc15;
+    box-shadow:0 16px 42px rgba(0,0,0,.78), 0 0 28px rgba(250,204,21,.35);
+    color:#fff;
+  }
+  #roastBanner .roast-who{
+    font-size:11.5px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase;
+    color:#fde047; margin-bottom:4px; opacity:.92;
+  }
+  #roastBanner .roast-txt{
+    font-size:20px; font-weight:900; line-height:1.25;
+    text-shadow:0 2px 10px rgba(0,0,0,.75);
+  }
+  #roastBanner.show{
+    animation:roastPop 2.65s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  @keyframes roastPop{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-4deg);}
+    10%{opacity:1;transform:translate(-50%,-50%) scale(1.07) rotate(1.5deg);}
+    18%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0deg);}
+    88%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0deg);}
+    100%{opacity:0;transform:translate(-50%,-56%) scale(.92) rotate(0deg);}
+  }
+  .btn.toxic-on{
+    background:linear-gradient(180deg, rgba(132,169,44,.28), rgba(65,83,22,.35));
+    border:1.5px solid #9ab833; color:#e4f79c;
   }
   #pillTimer{display:none;font-variant-numeric:tabular-nums;}
   #pillTimer.warn{border-color:#f87171;color:#fecaca;background:rgba(185,28,28,.45);}
@@ -549,7 +642,10 @@
     </div>
 
     <div class="divider"></div>
-    <button class="btn ghost small" id="btnRulesHome">📖 Taisyklės</button>
+    <div class="row">
+      <button class="btn ghost small toxic-on" id="btnToxicHome" style="flex:1;">😈 Piktoji atmosfera: ĮJUNGTA</button>
+      <button class="btn ghost small" id="btnRulesHome">📖 Taisyklės</button>
+    </div>
   </div>
 </section>
 
@@ -637,8 +733,14 @@
     <button data-r="😱">😱</button>
     <button data-r="👏">👏</button>
     <button data-r="🤡">🤡</button>
-    <button data-r="Pasisekė!">Pasisekė!</button>
-    <button data-r="Greičiau! ⏳">Greičiau!</button>
+    <button class="toxic-react" data-r="Imk ir tylėk 🤡">Imk ir tylėk 🤡</button>
+    <button class="toxic-react" data-r="Greičiau, pensininke 🐌">Greičiau, pensininke 🐌</button>
+    <button class="toxic-react" data-r="Tragiškas ėjimas 💀">Tragiškas ėjimas 💀</button>
+    <button class="toxic-react" data-r="Apsikrovei 🤮">Apsikrovei 🤮</button>
+    <button class="toxic-react" data-r="Durnius 💩">Durnius 💩</button>
+    <button class="clean-react" data-r="Pasisekė!" style="display:none;">Pasisekė!</button>
+    <button class="clean-react" data-r="Greičiau! ⏳" style="display:none;">Greičiau!</button>
+    <button id="btnToxicGame" type="button" style="border-color:#9ab833;color:#e4f79c;">😈 Piktoji: ĮJ</button>
   </div>
 
   <div id="sizeBar">
@@ -664,6 +766,7 @@
     <div id="deckRow">
       <div class="deck-wrap" id="deckWrap"></div>
       <div class="pill" id="pillDiscard">Mušta: <b>0</b></div>
+      <span class="shame-tag" id="pillShameMe" style="display:none;font-size:11.5px;padding:3px 9px;">💩 Durnius</span>
     </div>
     <div id="testBar" style="display:flex;gap:6px;justify-content:center;flex-shrink:0;">
       <button class="btn ghost small" id="btnTestLose" style="padding:5px 10px;font-size:12px;">🏳️ Pasiduoti</button>
@@ -679,6 +782,11 @@
     <div id="hand"></div>
   </div>
 </section>
+
+<div id="roastBanner" aria-live="polite">
+  <div class="roast-who" id="roastWho"></div>
+  <div class="roast-txt" id="roastTxt"></div>
+</div>
 
 <!-- ============ RULES MODAL ============ -->
 <div class="overlay" id="ovRules">
@@ -857,6 +965,39 @@
     return DURNIAUS_BAJERIAI[idx];
   }
 
+  const TAKE_ROASTS = [
+    'Primėtė kaip vaikui 💩',
+    'Skanaus kortų, siurbly 🤮',
+    'Susišlavė pusę kaladės 💀',
+    'Apsikrovė iki ausų 🤮💩',
+    'Šiukšliavežė atvažiavo susirinkt 🚛💩',
+    'Net nebandė gintis, gėda 😭💩',
+    'Kam tau rankos, jei viską imi? 🤡',
+    'Paruošk maišą — dar ne pabaiga 🎒💩',
+    'Maitina kaip mažą vaiką 🍼🤡',
+    'Kortų kolekcionierius atsirado 🗑️🤮'
+  ];
+  const TRANSFER_ROASTS = [
+    'Permetė kaip vaikui 💩',
+    'Tiesiai į veidą! 🎯🤮',
+    'Pats ir srėbk dabar 💩',
+    'Siuntinukas atvyko 📦🤡'
+  ];
+  let lastTakeRoastIdx = -1;
+  function pickTakeRoast(){
+    let idx = Math.floor(Math.random() * TAKE_ROASTS.length);
+    if (idx === lastTakeRoastIdx) idx = (idx + 1) % TAKE_ROASTS.length;
+    lastTakeRoastIdx = idx;
+    return TAKE_ROASTS[idx];
+  }
+  let lastXferRoastIdx = -1;
+  function pickTransferRoast(){
+    let idx = Math.floor(Math.random() * TRANSFER_ROASTS.length);
+    if (idx === lastXferRoastIdx) idx = (idx + 1) % TRANSFER_ROASTS.length;
+    lastXferRoastIdx = idx;
+    return TRANSFER_ROASTS[idx];
+  }
+
   const cardSuit = c => c[0];
   const cardRank = c => c.slice(1);
   const cardValue = c => RANK_VALUE[c.slice(1)];
@@ -944,6 +1085,11 @@
         }
       }
       const defender = (attacker + 1) % numPlayers;
+      let prevLoserSeat = null;
+      if (opts.prevLoserClientId){
+        const found = players.find(pl => pl.clientId === opts.prevLoserClientId || pl.name === opts.prevLoserClientId);
+        if (found) prevLoserSeat = found.id;
+      }
       return {
         mode,
         deckSize,
@@ -955,7 +1101,8 @@
         attacker,
         defender,
         thrower: attacker,
-        table: [],            // [{ attack: 'H7', defense: null | 'H10' }]
+        prevLoserSeat,
+        table: [],            // [{ attack: 'H7', defense: null | 'H10', attackBy, defenseBy }]
         passedAttackers: [],  // playerIds who clicked "Mušta" / "Nebedametu" / "Baigiau"
         takingInProgress: false,
         phase: 'playing',     // 'playing' | 'gameover'
@@ -1136,7 +1283,7 @@
           if (!this.canAttackWith(state, playerId, action.card))
             return { ok:false, error:'Negalima mesti šios kortos.' };
           p.hand.splice(p.hand.indexOf(action.card), 1);
-          state.table.push({ attack: action.card, defense: null });
+          state.table.push({ attack: action.card, defense: null, attackBy: playerId, defenseBy: null });
           state.passedAttackers = [];
           state.thrower = playerId;
           state.lastEvent = 'card';
@@ -1174,6 +1321,7 @@
             return { ok:false, error:'Ši korta negali numušti.' };
           p.hand.splice(p.hand.indexOf(action.card), 1);
           state.table[slot].defense = action.card;
+          state.table[slot].defenseBy = playerId;
           state.passedAttackers = [];
           state.lastEvent = 'defend';
           state.eventSeq = (state.eventSeq || 0) + 1;
@@ -1202,7 +1350,7 @@
           if (!this.canTransferWith(state, playerId, action.card))
             return { ok:false, error:'Negalima pervesti šia korta.' };
           p.hand.splice(p.hand.indexOf(action.card), 1);
-          state.table.push({ attack: action.card, defense: null });
+          state.table.push({ attack: action.card, defense: null, attackBy: playerId, defenseBy: null });
           const oldDef = state.defender;
           const newDef = nextActive(state, oldDef);
           state.attacker = oldDef;
@@ -1211,7 +1359,10 @@
           state.passedAttackers = [];
           state.lastEvent = 'card';
           state.eventSeq = (state.eventSeq || 0) + 1;
-          state.lastAnim = { seq: state.eventSeq, type: 'TRANSFER', actor: playerId, card: action.card, slot: state.table.length - 1 };
+          state.lastAnim = {
+            seq: state.eventSeq, type: 'TRANSFER', actor: playerId, card: action.card, slot: state.table.length - 1,
+            roast: pickTransferRoast(), victimName: state.players[newDef].name
+          };
           state.statusText = `${p.name} permetė puolimą žaidėjui ${state.players[newDef].name}!`;
           this._markImmediateOuts(state);
           this._checkGameOver(state);
@@ -1260,16 +1411,21 @@
 
     _finalizeTake(state){
       const def = state.players[state.defender];
+      let takenCount = 0;
       for (const pair of state.table){
         def.hand.push(pair.attack);
-        if (pair.defense) def.hand.push(pair.defense);
+        takenCount++;
+        if (pair.defense){ def.hand.push(pair.defense); takenCount++; }
       }
       state.table = [];
       state.takingInProgress = false;
       state.passedAttackers = [];
       state.lastEvent = 'take';
       state.eventSeq = (state.eventSeq || 0) + 1;
-      state.lastAnim = { seq: state.eventSeq, type: 'TAKE', actor: state.defender };
+      state.lastAnim = {
+        seq: state.eventSeq, type: 'TAKE', actor: state.defender, takenCount,
+        roast: pickTakeRoast(), victimName: def.name
+      };
       state.statusText = `${def.name} paėmė kortas!`;
       this._finishBout(state, 'take');
     },
@@ -1362,10 +1518,11 @@
         trumpCard: state.deck.length > 0 ? state.trumpCard : null,
         deckCount: state.deck.length,
         discardCount: state.discard.length,
-        table: state.table.map(p => ({ attack:p.attack, defense:p.defense })),
+        table: state.table.map(p => ({ attack:p.attack, defense:p.defense, attackBy:p.attackBy, defenseBy:p.defenseBy })),
         attacker: state.attacker,
         defender: state.defender,
         thrower: state.thrower,
+        prevLoserSeat: (state.prevLoserSeat !== undefined && state.prevLoserSeat !== null) ? state.prevLoserSeat : null,
         phase: state.phase,
         loser: state.loser,
         loserJoke: state.loserJoke || null,
@@ -1590,10 +1747,18 @@
     return on ? on.dataset.v : null;
   }
 
-  function createCardEl(cardId, trumpSuit, extraClasses=''){
+  function createCardEl(cardId, trumpSuit, extraClasses='', isShame=false){
     const el = document.createElement('div');
     if (!cardId){
-      el.className = 'card back ' + extraClasses;
+      el.className = ('card back ' + (isShame ? 'shame ' : '') + extraClasses).trim();
+      if (isShame){
+        el.innerHTML =
+          `<div class="shame-back-wrap">` +
+            `<div class="shame-back-icons">💩🤮</div>` +
+            `<div class="shame-back-lbl">DURNIUS</div>` +
+            `<div class="shame-back-icons">🪳💩</div>` +
+          `</div>`;
+      }
       return el;
     }
     const suit = cardSuit(cardId);
@@ -1601,9 +1766,12 @@
     const sym = SUIT_SYMBOL[suit];
     const col = SUIT_COLOR[suit];
     const tCls = suit === trumpSuit ? ' trump' : '';
-    el.className = `card ${col}${tCls} ${extraClasses}`.trim();
+    const sCls = isShame ? ' shame-face' : '';
+    el.className = `card ${col}${tCls}${sCls} ${extraClasses}`.trim();
     el.dataset.card = cardId;
+    const wm = isShame ? `<div class="shame-wm"><div>💩 🤮</div><div>🪳 💩</div></div>` : '';
     el.innerHTML =
+      wm +
       `<div class="corner tl"><b>${rank}</b><i>${sym}</i></div>` +
       `<div class="pip">${sym}</div>` +
       `<div class="corner br"><b>${rank}</b><i>${sym}</i></div>`;
@@ -1651,7 +1819,10 @@
     prevMyHand: null,
     prevCardCounts: null,
     lastDropRect: null,
-    gameOverShown: false
+    gameOverShown: false,
+    toxicMode: true,
+    lastLoserClientId: null,
+    roastTimer: null
   };
 
   function getClientId(){
@@ -1689,6 +1860,10 @@
       else if (state.loser !== null) rec.wins++;
     }
     state.sessionScores = getSessionScoreList();
+    if (state.loser !== null && state.players[state.loser]){
+      app.lastLoserClientId = state.players[state.loser].clientId || state.players[state.loser].name;
+      try { sessionStorage.setItem('durnius_last_loser', app.lastLoserClientId); } catch(_){}
+    }
   }
 
   function renderScoreList(containerEl, scores){
@@ -1714,6 +1889,21 @@
     b.style.top = (seatId === app.mySeat ? Math.max(90, rect.top - 48) : (rect.top + rect.height + 12)) + 'px';
     document.body.appendChild(b);
     setTimeout(() => b.remove(), 2500);
+  }
+
+  function showRoastBanner(victimName, text){
+    if (!app.toxicMode || !text) return;
+    const banner = $('roastBanner');
+    if (!banner) return;
+    clearTimeout(app.roastTimer);
+    $('roastWho').textContent = victimName ? `${victimName}:` : '';
+    $('roastTxt').textContent = text;
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    app.roastTimer = setTimeout(() => {
+      banner.classList.remove('show');
+    }, 2700);
   }
 
   function sendReaction(text){
@@ -1967,7 +2157,7 @@
     app.turnTimerSec = parseInt(getSegVal('soloTimer'), 10) || 0;
     app.aiSpeed = getSegVal('soloSpeed') || 'normal';
     app.scoreRecordedForGame = false;
-    app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers, names, clientIds, aiFlags });
+    app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers, names, clientIds, aiFlags, prevLoserClientId: app.lastLoserClientId });
     app.gameState.sessionScores = getSessionScoreList();
     resetTurnDeadline();
     showScreen('game');
@@ -2107,7 +2297,7 @@
     if (msg.type === 'REACT'){
       const entry = app.guestConns.get(conn.peer);
       if (!entry || entry.seat < 0) return;
-      const txt = String(msg.text || '').slice(0, 18);
+      const txt = String(msg.text || '').slice(0, 36);
       if (!txt) return;
       showReactionBubble(entry.seat, txt);
       for (const [pid, other] of app.guestConns.entries()){
@@ -2247,7 +2437,7 @@
     app.gameOverShown = false;
     app.scoreRecordedForGame = false;
     app.rematchReady.clear();
-    app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers: total, names, clientIds, aiFlags });
+    app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers: total, names, clientIds, aiFlags, prevLoserClientId: app.lastLoserClientId });
     app.gameState.sessionScores = getSessionScoreList();
     resetTurnDeadline();
     $('ovGameOver').classList.remove('active');
@@ -2520,7 +2710,7 @@
 
   function animateFlyCard(cardId, trumpSuit, fromRect, toRect, opts={}){
     if (!fromRect || !toRect) return;
-    const ghost = createCardEl(cardId, trumpSuit, 'fly-anim');
+    const ghost = createCardEl(cardId, trumpSuit, 'fly-anim', !!opts.isShame);
     ghost.style.left = fromRect.left + 'px';
     ghost.style.top = fromRect.top + 'px';
     ghost.style.width = fromRect.width + 'px';
@@ -2588,7 +2778,8 @@
           duration: 560,
           rotEnd: fadeOut ? 14 : -8,
           scaleEnd: 0.58,
-          fadeOut
+          fadeOut,
+          isShame: cEl.classList.contains('shame-face')
         });
       }, i * 55);
     });
@@ -2616,7 +2807,8 @@
             scaleStart: 0.78,
             scaleEnd: 0.58,
             rotEnd: -12 + (i % 3) * 12,
-            fadeOut: true
+            fadeOut: true,
+            isShame: !!(app.toxicMode && vs.prevLoserSeat === pl.id)
           });
         }, d);
       }
@@ -2652,7 +2844,8 @@
     const canTransfer = vs.moves.transferCards.includes(cardId);
 
     const rect = cardEl.getBoundingClientRect();
-    const ghost = createCardEl(cardId, vs.trumpSuit, 'drag-ghost');
+    const isMyShame = !!(app.toxicMode && vs.prevLoserSeat === vs.viewerId);
+    const ghost = createCardEl(cardId, vs.trumpSuit, 'drag-ghost', isMyShame);
     document.body.appendChild(ghost);
     const gw = ghost.offsetWidth || 62;
     const gh = ghost.offsetHeight || 90;
@@ -2860,8 +3053,10 @@
       } else if (anim.type === 'TAKE'){
         SFX.play('take');
         animateTableSweep(getSeatAnchorRect(anim.actor, vs.viewerId), vs.trumpSuit, true);
+        if (app.toxicMode && anim.roast) showRoastBanner(anim.victimName, anim.roast);
       } else if (anim.type === 'ATTACK' || anim.type === 'TRANSFER'){
         SFX.play('card');
+        if (anim.type === 'TRANSFER' && app.toxicMode && anim.roast) showRoastBanner(anim.victimName, anim.roast);
       } else if (anim.type === 'DEFEND'){
         SFX.play('defend');
       }
@@ -2878,6 +3073,9 @@
       $('pillRoom').style.display = 'none';
     }
     $('pillDiscard').innerHTML = `Mušta: <b>${vs.discardCount}</b>`;
+    const shameSeat = app.toxicMode ? vs.prevLoserSeat : null;
+    const iAmShame = (shameSeat !== null && shameSeat === vs.viewerId);
+    if ($('pillShameMe')) $('pillShameMe').style.display = iAmShame ? 'inline-flex' : 'none';
     $('testBar').style.display = (app.role !== 'guest' && vs.phase === 'playing') ? 'flex' : 'none';
 
     // Opponents (clockwise starting after viewerId)
@@ -2889,13 +3087,14 @@
       const pl = vs.players[(vs.viewerId + i) % n];
       const div = document.createElement('div');
       const isActiveThrower = isThrowPhase && pl.id === vs.thrower && !pl.out;
+      const isOppShame = (shameSeat !== null && pl.id === shameSeat);
       const roleCls = pl.out ? 'out' : (isActiveThrower || pl.id === vs.attacker ? 'attacker' : (pl.id === vs.defender ? 'defender' : ''));
       const roleTxt = pl.out
         ? '🏆 Laimėjo'
         : (isActiveThrower
             ? '⚔️ Dameta'
             : (pl.id === vs.attacker ? '⚔️ Puola' : (pl.id === vs.defender ? '🛡️ Ginasi' : 'Laukia')));
-      div.className = `opp ${roleCls}`;
+      div.className = `opp ${roleCls}${isOppShame ? ' shame-loser' : ''}`;
       div.dataset.seat = pl.id;
 
       // Mini fanned card backs (up to 10 visible) + exact golden count badge
@@ -2907,14 +3106,16 @@
         const rot = (norm * 18).toFixed(1);
         const y = (norm * norm * 3.5).toFixed(1);
         const ml = c === 0 ? 0 : (visCount > 7 ? -13 : -10);
-        fanHtml += `<div class="mini-card" style="margin-left:${ml}px;transform:translateY(${y}px) rotate(${rot}deg);"></div>`;
+        fanHtml += `<div class="mini-card${isOppShame ? ' shame' : ''}" style="margin-left:${ml}px;transform:translateY(${y}px) rotate(${rot}deg);"></div>`;
       }
 
+      const oppAvatar = isOppShame ? '💩' : (pl.isAI ? '🤖' : '👤');
+      const shameBadge = isOppShame ? '<span class="shame-tag">💩 Durnius</span>' : '';
       div.innerHTML =
         `<div class="opp-head">` +
-          `<div class="avatar">${pl.isAI ? '🤖' : '👤'}</div>` +
+          `<div class="avatar">${oppAvatar}</div>` +
           `<div class="opp-meta">` +
-            `<div class="oname">${escapeHtml(pl.name)}</div>` +
+            `<div class="oname">${escapeHtml(pl.name)}${shameBadge}</div>` +
             `<div class="orole">${roleTxt}</div>` +
           `</div>` +
         `</div>` +
@@ -2965,10 +3166,12 @@
         const isNewAtk = anim && (anim.type === 'ATTACK' || anim.type === 'TRANSFER') && anim.slot === idx;
         const isNewDef = anim && anim.type === 'DEFEND' && anim.slot === idx;
 
-        const atkEl = createCardEl(pair.attack, vs.trumpSuit, 'atk');
+        const atkShame = (shameSeat !== null && pair.attackBy === shameSeat);
+        const atkEl = createCardEl(pair.attack, vs.trumpSuit, 'atk', atkShame);
         pEl.appendChild(atkEl);
         if (pair.defense){
-          const defEl = createCardEl(pair.defense, vs.trumpSuit, 'def');
+          const defShame = (shameSeat !== null && pair.defenseBy === shameSeat);
+          const defEl = createCardEl(pair.defense, vs.trumpSuit, 'def', defShame);
           pEl.appendChild(defEl);
         }
         const tap = document.createElement('div');
@@ -3040,7 +3243,7 @@
       const canPlay = playableSet.has(cardId);
       const canXfer = transferSet.has(cardId);
       const cls = (canPlay ? 'playable' : (playableSet.size > 0 ? 'dim' : '')) + (canXfer ? ' transferable' : '');
-      const el = createCardEl(cardId, vs.trumpSuit, cls);
+      const el = createCardEl(cardId, vs.trumpSuit, cls, iAmShame);
       const norm = count > 1 ? (idx - mid) / Math.max(1, mid) : 0;
       const rot = norm * 9 * fanStrength;
       const yLift = norm * norm * 10 * fanStrength;
@@ -3247,9 +3450,36 @@
     $('sizeBar').classList.remove('open');
     $('reactBar').classList.toggle('open');
   });
-  $('reactBar').querySelectorAll('button').forEach(b => {
+  $('reactBar').querySelectorAll('button[data-r]').forEach(b => {
     b.addEventListener('click', () => sendReaction(b.dataset.r));
   });
+
+  function applyToxicMode(enabled){
+    app.toxicMode = !!enabled;
+    const hBtn = $('btnToxicHome');
+    if (hBtn){
+      hBtn.textContent = app.toxicMode ? '😈 Piktoji atmosfera: ĮJUNGTA' : '😇 Piktoji atmosfera: IŠJUNGTA';
+      hBtn.classList.toggle('toxic-on', app.toxicMode);
+    }
+    const gBtn = $('btnToxicGame');
+    if (gBtn){
+      gBtn.textContent = app.toxicMode ? '😈 Piktoji: ĮJ' : '😇 Piktoji: IŠJ';
+      gBtn.style.borderColor = app.toxicMode ? '#9ab833' : 'rgba(255,255,255,.2)';
+      gBtn.style.color = app.toxicMode ? '#e4f79c' : '#cbd5e1';
+    }
+    $('reactBar').querySelectorAll('.toxic-react').forEach(b => { b.style.display = app.toxicMode ? '' : 'none'; });
+    $('reactBar').querySelectorAll('.clean-react').forEach(b => { b.style.display = app.toxicMode ? 'none' : ''; });
+    try { localStorage.setItem('durnius_toxic_mode', app.toxicMode ? '1' : '0'); } catch(_){}
+    if (app.viewState) renderGame(app.viewState);
+  }
+  $('btnToxicHome').addEventListener('click', () => applyToxicMode(!app.toxicMode));
+  $('btnToxicGame').addEventListener('click', () => applyToxicMode(!app.toxicMode));
+  try {
+    const savedToxic = localStorage.getItem('durnius_toxic_mode');
+    applyToxicMode(savedToxic === null ? true : savedToxic === '1');
+    const savedLoser = sessionStorage.getItem('durnius_last_loser');
+    if (savedLoser) app.lastLoserClientId = savedLoser;
+  } catch(_){ applyToxicMode(true); }
 
   $('btnAuth').addEventListener('click', () => doAuthLogin($('playerName').value, $('playerPin').value));
   $('playerPin').addEventListener('keydown', e => { if (e.key === 'Enter') doAuthLogin($('playerName').value, $('playerPin').value); });
