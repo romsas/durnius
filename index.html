@@ -425,6 +425,11 @@
   .result-title.win{color:#86efac;}
   .result-title.lose{color:#fca5a5;}
   .result-title.draw{color:var(--gold-bright);}
+  .joke-box{
+    background:rgba(0,0,0,.38); border:1px solid rgba(212,175,55,.45);
+    border-radius:12px; padding:11px 14px; font-size:14.5px; line-height:1.45;
+    color:#fef3c7; font-style:italic; font-weight:600;
+  }
 
   #toast{
     position:absolute;left:50%;bottom:calc(108px + var(--safe-bot));transform:translateX(-50%);
@@ -702,6 +707,117 @@
   const SUIT_COLOR = { S:'black', C:'black', H:'red', D:'red' };
   const SUIT_NAME_LT = { S:'Pikai', H:'Širdys', D:'Būgnai', C:'Kryžiai' };
   const BOT_NAMES = ['Jonas (AI)', 'Rūta (AI)', 'Tomas (AI)', 'Eglė (AI)'];
+
+  const DURNIAUS_BAJERIAI = [
+    'Durnius tavęs nemokėjo – tu jį dar nemoki.',
+    'Kortos tau kalba: „grįžk, kai išmoksi“.',
+    'Tu ne pralaimėjai – tu tiesiog palaukei, kol baigsis žaidimas.',
+    'Bent jau pralaimėjai gražiai.',
+    'Tą pačią frazę sakė kiekvienas, pralaimėjęs prieš tave.',
+    'Šiandien tau nepasisekė. Rytoj – dar mažiau.',
+    'Tavo strategija – stovėti ir laukti stebuklo. Stebuklo nebus.',
+    'Tu žaidei taip, lyg tai būtų šachmatai, o ne durnius.',
+    'Kortos tave baugino, o ne atvirkščiai.',
+    'Durnius – tai ne kortos. Tai tu.',
+    'Tu turėjai vieną šansą. Ir jį... pralaimėjai.',
+    'Laimėjimas tau priklausė. Tikrai. Ne šį kartą.',
+    'Tavo kortos buvo geresnės. Ir viskas.',
+    'Pralaimėjai taip tvarkingai, kad net gėda.',
+    'Durnius laimėjo. Dar kartą? Ne, neverta.',
+    'Gerai žaista! Bent jau be skausmo... visai be skausmo.',
+    'Kitą kartą pasiseks – sakau tai sąžiningai, tikrai sąžiningai.',
+    'Respektas už drąsą žaisti prieš tave.',
+    'Tu laimėjai tą kartą, kai gavai devynis. Bet tai buvo seniai.',
+    'Gerai, kad kortos kalba, o ne žmonės – girdėtum, kas sakoma.',
+    'Nuostabu, kaip tu greitai susigrumei. Bent jau tai.',
+    'Nu, bent jau dabar žinai, kodėl tavęs nemoko loterijoje.',
+    'Sekantį žaidimą tau leisiu dalyvauti. Jei nori. Galbūt.',
+    'Gerai, kad žaidžiame draugiškai. Kitu atveju... nieko.',
+    'Tu žaidei gerai. Tik per gerai kitiems.',
+    'Nesutinku, kad pralaimėjai. Tu tiesiog... baigei.',
+    'Buvo įdomu. Būtent todėl, kad tu pralaimėjai.',
+    'Kitą kartą tau leisiu pradėti. Su dviem kortom.',
+    'Gerai, kad bent jau ne pokeris. Ten būtų skaudžiau.',
+    'Tu vis dar geriau žaidei už mane praėjusį kartą. Bet tai nedaug.',
+    'Aš tave mačiau. Tavo akys... jos matė pralaimėjimą.',
+    'Šis pralaimėjimas eis į istoriją. Kaip įspėjimas.',
+    'Tavo kortos mirė skausmingai. Ir be reikalo.',
+    'Pralaimėjus durnių, vienintelis dalykas, kurį laimi – ledas ant stalo. Tu – ne.',
+    'Verkti negalima, bet galima nusivilti. Tu – nusivylei.',
+    'Tavo pralaimėjimas buvo toks garsus, kad kaimo šunys pagaliau nurimo.',
+    'Tai ne pralaimėjimas. Tai patyrimas. Skausmingas patyrimas.',
+    'Kortos tave paliko. Kaip ir visada.',
+    'Tu žaidei kaip žmogus, kurio telefonas baigiasi ant 1%.',
+    'Šiandien tu – durnius. Rytoj – durniaus mentorius.',
+    'Tavo širdis lūžo. Kortos – tik liudytojai.',
+    'Šis stalas dar atsimena tavo pralaimėjimą.',
+    'Net langai užsislapstė, kai pralaimėjai.',
+    'Tavo pralaimėjimas buvo toks stiprus, kad net kava atšalo.',
+    'Tai ne pabaiga. Tai – pradžia. Naujos gėdos.',
+    'Kortos – tai gyvenimas. Tu – netinkama korta.',
+    'Pralaimėjimas moko. Tu – jau beveik išmokai. Beveik.',
+    'Kiekvienas pralaimėjimas – pamoka. Tavo pamoka: „nemokėk kortų“.',
+    'Durnius neduoda pirmumo. Jis duoda pamokas.',
+    'Tu kovojai. Kova baigėsi. Tai ir yra gyvenimas.',
+    'Sėkmė tau priklausė. Tik ne šiandien.',
+    'Kortos rodo tiesą. Tu – melagingas.',
+    'Pralaimėjimas – tai laimėjimas, atidėtas kitam kartui. Kitam? Ne.',
+    'Tu ieškojai sėkmės. Radei pralaimėjimą. Bent jau tai ne melas.',
+    'Durnius – tai veidrodis. Tu jį pamatei. Ir papyksi.',
+    'Tavo pralaimėjimas buvo toks didelis, kad net Google ieško „kaip laimėti durnių“.',
+    'Jei pralaimėjimą galima išmatuoti, tu – metro standartas.',
+    'Tavo kortos greičiau baigiasi nei tavo WiFi.',
+    'Tu žaidei taip, lyg būtum pamiršęs, kad tai kortos, o ne gyvenimo pamokos.',
+    'Tavo pralaimėjimas – kaip memas: juokingas, bet skausmingas.',
+    'Kortos tavęs negalėjo. Jos tiesiog... nusprendė, kad tu esi per lengvas.',
+    'Tu – kaip tas, kuris pamiršo, kad reikia spausti mygtuką.',
+    'Tavo strategija – kaip „kaip auginti bulves“ vadovas, tik be bulvių.',
+    'Tavo pralaimėjimas buvo toks garsus, kad kaimynai paklausė: „viskas gerai?“',
+    'Tu žaidei kaip žmogus, kuris bando skaityti instrukciją... atbulai.',
+    'Kortos tave laimino. Bet tik vieną kartą. Ir tai – pralaimėjimas.',
+    'Tavo pralaimėjimas – tai kaip „Mission Impossible“, tik be misijos.',
+    'Tu – kaip tas, kuris laimėjo loteriją... bet laimėjo bilietą į kitą loteriją.',
+    'Tavo kortos – kaip tavo WiFi: visada „netoli“, bet niekada „gerai“.',
+    'Jei pralaimėjimą galima nufilmuoti, tu – Oskaro nominantas.',
+    'Durnius. Tu – durnius.',
+    'Pralaimėjai. Taškas.',
+    'Kortos – tau. Tu – man.',
+    'Ne šį kartą.',
+    'Bandymas įskaitytas. Rezultatas – ne.',
+    'Tu – pralaimėjimas.',
+    'Gėda. Bet kortos geros.',
+    'Kitą kartą – geriau. Nebus.',
+    'Durnius tavęs laukia. Amžinai.',
+    'Tu – kaip 404: kortos nerastos.',
+    'Laimėjimas – tau. Bet ne šiandien.',
+    'Pralaimėjimas – tavo. Amžiams.',
+    'Tu – kaip „undo“ mygtukas: viskas, ką padarei, atšaukta.',
+    'Durnius – tai tu.',
+    'Kortos tave laimėjo. Ir tai – faktas.',
+    'Patarimas: nemaišyk kortų taip, lyg maišytum košę.',
+    'Patarimas: žiūrėk, ką dedu, o ne į ką žiūri.',
+    'Patarimas: durnius nemokamas, bet pralaimėjimas – brangus.',
+    'Patarimas: kitą kartą geriau žaisti su manim. Aš tau parodysiu... kaip laimėti. Nebent.',
+    'Patarimas: kortos myli kantrybę. Tu – ne.',
+    'Patarimas: prieš žaisdamas perskaityk taisykles. Nebent taisyklės – tau per sudėtingos.',
+    'Patarimas: maišyk kortas, o ne planus.',
+    'Patarimas: durnius – tai ne kortų žaidimas. Tai gyvenimo pamoka. Tu – neišmokai.',
+    'Patarimas: jei nori laimėti, geriau žaisk šachmatais. Bent jau ten kortos nevaidina.',
+    'Patarimas: kitą kartą leisk man tau duoti. Nebent tau reikia patyrimo.',
+    'Patarimas: durnių laimi ne tas, kas turi geriausias kortas, o tas, kas geriausiai žaidžia. Tu – nei vieno, nei kito.',
+    'Patarimas: jei nežinai, ką daryti – daryk atvirkščiai. Bet tu ir taip darai atvirkščiai, tad vis tiek pralaimėsi.',
+    'Patarimas: jei pralaimi – nenusimink. Nustok žaisti.',
+    'Patarimas: kortos – tai galimybė. Tu – jos neišnaudojai.',
+    'Patarimas: kitą kartą... geriau net nežaisk.'
+  ];
+
+  let lastJokeIdx = -1;
+  function pickLoserJoke(){
+    let idx = Math.floor(Math.random() * DURNIAUS_BAJERIAI.length);
+    if (idx === lastJokeIdx) idx = (idx + 1) % DURNIAUS_BAJERIAI.length;
+    lastJokeIdx = idx;
+    return DURNIAUS_BAJERIAI[idx];
+  }
 
   const cardSuit = c => c[0];
   const cardRank = c => c.slice(1);
@@ -1142,8 +1258,10 @@
         state.loser = alive.length === 1 ? alive[0].id : null;
         state.lastEvent = 'gameover';
         if (state.loser !== null){
+          state.loserJoke = pickLoserJoke();
           state.statusText = `Žaidimas baigtas! Durnius – ${state.players[state.loser].name}!`;
         } else {
+          state.loserJoke = null;
           state.statusText = 'Žaidimas baigtas lygiosiomis!';
         }
         return true;
@@ -1166,6 +1284,7 @@
         defender: state.defender,
         phase: state.phase,
         loser: state.loser,
+        loserJoke: state.loserJoke || null,
         statusText: state.statusText,
         lastEvent: state.lastEvent,
         eventSeq: state.eventSeq || 0,
@@ -2605,21 +2724,22 @@
     const desc = $('goDesc');
     const list = $('goRankings');
 
+    const joke = vs.loserJoke || pickLoserJoke();
     if (vs.loser === null){
       title.textContent = '🤝 Lygiosios!';
       title.className = 'result-title draw';
-      desc.textContent = 'Visi žaidėjai išmetė kortas vienu metu!';
+      desc.innerHTML = 'Visi žaidėjai išmetė kortas vienu metu!';
       SFX.play('win');
       spawnConfetti();
     } else if (vs.loser === vs.viewerId){
       title.textContent = '🤡 Tu esi Durnius!';
       title.className = 'result-title lose';
-      desc.textContent = 'Kitą kartą pasiseks geriau!';
+      desc.innerHTML = `<div class="joke-box">„${escapeHtml(joke)}“</div>`;
       SFX.play('lose');
     } else {
       title.textContent = '🏆 Laimėjai!';
       title.className = 'result-title win';
-      desc.textContent = `Šįkart Durnius yra ${vs.players[vs.loser].name}!`;
+      desc.innerHTML = `Šįkart Durnius yra <b>${escapeHtml(vs.players[vs.loser].name)}</b>!<div class="joke-box" style="margin-top:8px;">„${escapeHtml(joke)}“</div>`;
       SFX.play('win');
       spawnConfetti();
     }
