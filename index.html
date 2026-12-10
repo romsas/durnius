@@ -2495,11 +2495,11 @@
 
     const rect = cardEl.getBoundingClientRect();
     const ghost = createCardEl(cardId, vs.trumpSuit, 'drag-ghost');
-    ghost.style.width = rect.width + 'px';
-    ghost.style.height = rect.height + 'px';
-    ghost.style.left = rect.left + 'px';
-    ghost.style.top = rect.top + 'px';
     document.body.appendChild(ghost);
+    const gw = ghost.offsetWidth || 62;
+    const gh = ghost.offsetHeight || 90;
+    ghost.style.left = (e.clientX - gw / 2) + 'px';
+    ghost.style.top = (e.clientY - gh / 2) + 'px';
 
     cardEl.classList.add('drag-origin');
 
@@ -2535,8 +2535,8 @@
       tilt: 0
     };
 
-    // Slight lift immediately on touch
-    ghost.style.transform = 'translate3d(0,-14px,0) scale(1.12)';
+    // Lift slightly above thumb at standard table card size
+    ghost.style.transform = 'translate3d(0,-22px,0)';
 
     window.addEventListener('pointermove', onDragMove, { passive: false });
     window.addEventListener('pointerup', onDragEnd);
@@ -2600,14 +2600,14 @@
         dragRaf = 0;
         if (!activeDrag) return;
         const ad = activeDrag;
-        ad.ghost.style.transform = `translate3d(${ad.dx}px,${ad.dy - 14}px,0) rotate(${ad.tilt.toFixed(1)}deg) scale(1.1)`;
+        ad.ghost.style.transform = `translate3d(${ad.dx}px,${ad.dy - 22}px,0) rotate(${ad.tilt.toFixed(1)}deg)`;
 
         $('tableCards').classList.remove('hover-target');
         $('transferZone').classList.remove('hover-target');
         $('tableCards').querySelectorAll('.pair').forEach(p => p.classList.remove('hover-target'));
 
-        const cx = ad.originRect.left + ad.originRect.width/2 + ad.dx;
-        const cy = ad.originRect.top + ad.originRect.height/2 + ad.dy - 14;
+        const cx = ad.startX + ad.dx;
+        const cy = ad.startY + ad.dy - 22;
         const hit = hitTestDrag(cx, cy);
         if (hit && hit.el) hit.el.classList.add('hover-target');
       });
@@ -2627,8 +2627,11 @@
     const d = activeDrag;
     activeDrag = null;
     finishDragCleanup();
-    d.ghost.style.transition = 'transform .22s cubic-bezier(.22,1,.36,1)';
-    d.ghost.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
+    d.ghost.style.transition = 'transform .22s cubic-bezier(.22,1,.36,1), opacity .22s ease';
+    const backX = (d.originRect.left + d.originRect.width / 2) - d.startX;
+    const backY = (d.originRect.top + d.originRect.height / 2) - d.startY;
+    d.ghost.style.transform = `translate3d(${backX}px,${backY}px,0) rotate(0deg)`;
+    d.ghost.style.opacity = '0.2';
     setTimeout(() => {
       d.ghost.remove();
       d.cardEl.classList.remove('drag-origin');
@@ -2643,8 +2646,8 @@
   function onDragEnd(e){
     if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
     const d = activeDrag;
-    const cx = d.originRect.left + d.originRect.width/2 + d.dx;
-    const cy = d.originRect.top + d.originRect.height/2 + d.dy - 14;
+    const cx = d.startX + d.dx;
+    const cy = d.startY + d.dy - 22;
     const moved = Math.hypot(d.dx, d.dy);
 
     const hit = moved > 24 ? hitTestDrag(cx, cy) : null;
