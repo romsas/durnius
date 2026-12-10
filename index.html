@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#06241a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>Durnius — Kortų žaidimas</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <style>
@@ -326,8 +329,49 @@
     min-height:calc(var(--card-h) + 20px);padding:18px 8px 2px;
     overflow:visible;
   }
-  #hand .card{margin-left:var(--overlap, 4px);}
+  #hand .card{
+    margin-left:var(--overlap, 4px);
+    transform:translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+    transform-origin:bottom center;
+  }
+  #hand .card.playable{
+    transform:translateY(calc(var(--fan-y, 0px) - 7px)) rotate(var(--fan-rot, 0deg));
+  }
   #hand .card:first-child{margin-left:0;}
+
+  /* ===== Reactions & Timer ===== */
+  #reactBar{
+    display:none; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
+    background:rgba(0,0,0,.68); border:1px solid rgba(212,175,55,.45); border-radius:14px;
+    padding:7px 9px; margin-bottom:4px; flex-shrink:0;
+  }
+  #reactBar.open{display:flex;}
+  #reactBar button{
+    border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.08);
+    color:#fff; border-radius:999px; padding:5px 10px; font-size:14px; font-weight:700;
+  }
+  #reactBar button:active{transform:scale(.92);background:rgba(212,175,55,.35);}
+  .react-bubble{
+    position:fixed; z-index:9500; pointer-events:none;
+    background:rgba(15,23,42,.92); color:#fff; border:1.5px solid var(--gold-bright);
+    border-radius:14px; padding:6px 12px; font-size:15px; font-weight:800;
+    box-shadow:0 8px 24px rgba(0,0,0,.55); white-space:nowrap;
+    animation:reactPop 2.4s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  @keyframes reactPop{
+    0%{opacity:0;transform:translate(-50%,10px) scale(.6);}
+    12%{opacity:1;transform:translate(-50%,-6px) scale(1.06);}
+    22%{transform:translate(-50%,-10px) scale(1);}
+    80%{opacity:1;transform:translate(-50%,-14px) scale(1);}
+    100%{opacity:0;transform:translate(-50%,-28px) scale(.92);}
+  }
+  #pillTimer{display:none;font-variant-numeric:tabular-nums;}
+  #pillTimer.warn{border-color:#f87171;color:#fecaca;background:rgba(185,28,28,.45);}
+  #reconnectBar{
+    display:none; align-items:center; justify-content:space-between; gap:8px;
+    background:rgba(14,165,233,.18); border:1px solid #38bdf8; border-radius:12px;
+    padding:9px 12px; font-size:13px; color:#e0f2fe;
+  }
 
   /* ===== Overlay / Modal ===== */
   .overlay{
@@ -404,7 +448,17 @@
       <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
       <button data-v="classic">Klasikinis</button>
     </div>
+    <div class="seg" id="soloDeck">
+      <button data-v="24">24 kortos</button>
+      <button data-v="36" class="on">36 kortos</button>
+      <button data-v="52">52 kortos</button>
+    </div>
     <button class="btn" id="btnSolo">▶ Žaisti prieš AI</button>
+
+    <div id="reconnectBar">
+      <span id="reconnectTxt">Nutrūko ryšys su kambariu?</span>
+      <button class="btn small" id="btnReconnect">🔄 Grįžti</button>
+    </div>
 
     <div class="divider"></div>
     <div class="row" style="justify-content:space-between;">
@@ -450,6 +504,16 @@
       <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
       <button data-v="classic">Klasikinis</button>
     </div>
+    <div class="seg" id="hostDeck">
+      <button data-v="24">24 kortos</button>
+      <button data-v="36" class="on">36 kortos</button>
+      <button data-v="52">52 kortos</button>
+    </div>
+    <div class="seg" id="hostTimer">
+      <button data-v="0" class="on">Be laikmačio</button>
+      <button data-v="20">⏱️ 20s</button>
+      <button data-v="30">⏱️ 30s</button>
+    </div>
     <div class="label">Botai kambaryje</div>
     <div class="seg" id="hostBots">
       <button data-v="no" class="on">👥 Be botų</button>
@@ -483,10 +547,23 @@
     <span class="title">DURNIUS</span>
     <span class="pill" id="pillMode">—</span>
     <span class="pill" id="pillRoom" style="display:none;">—</span>
+    <span class="pill" id="pillTimer">⏱️ 30s</span>
     <span class="spacer"></span>
+    <button class="iconbtn" id="btnReact" title="Reakcijos">😀</button>
+    <button class="iconbtn" id="btnScore" title="Vakaro taškai">🏆</button>
     <button class="iconbtn" id="btnCardSize" title="Kortų dydis">🔍</button>
     <button class="iconbtn" id="btnSound" title="Garsas">🔊</button>
     <button class="iconbtn" id="btnRules" title="Taisyklės">📖</button>
+  </div>
+
+  <div id="reactBar">
+    <button data-r="😂">😂</button>
+    <button data-r="🔥">🔥</button>
+    <button data-r="😱">😱</button>
+    <button data-r="👏">👏</button>
+    <button data-r="🤡">🤡</button>
+    <button data-r="Pasisekė!">Pasisekė!</button>
+    <button data-r="Greičiau! ⏳">Greičiau!</button>
   </div>
 
   <div id="sizeBar">
@@ -536,12 +613,23 @@
   </div>
 </div>
 
+<!-- ============ SCOREBOARD MODAL ============ -->
+<div class="overlay" id="ovScore">
+  <div class="modal" style="text-align:center;">
+    <h2>🏆 Vakaro taškai</h2>
+    <div class="seatlist" id="scoreList"></div>
+    <button class="btn small" id="btnCloseScore">Uždaryti</button>
+  </div>
+</div>
+
 <!-- ============ GAME OVER MODAL ============ -->
 <div class="overlay" id="ovGameOver">
   <div class="modal" style="text-align:center;">
     <div class="result-title" id="goTitle">Pabaiga</div>
     <p id="goDesc" style="font-size:15px;"></p>
     <div class="seatlist" id="goRankings"></div>
+    <div class="label" style="margin-top:4px;">🏆 Vakaro statistika</div>
+    <div class="seatlist" id="goSessionScores"></div>
     <button class="btn" id="btnRematch">🔄 Žaisti dar kartą</button>
     <button class="btn ghost small" id="btnGoMenu">🏠 Grįžti į meniu</button>
   </div>
@@ -554,11 +642,16 @@
   'use strict';
 
   /* =========================================================================
-   * 1. PURE 36-CARD DURAK ENGINE (Classic + Transfer, 2-4 players)
+   * 1. PURE 24/36/52-CARD DURAK ENGINE (Classic + Transfer + Throw-in on Take)
    * ========================================================================= */
   const SUITS = ['S', 'H', 'D', 'C'];
-  const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-  const RANK_VALUE = { '6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14 };
+  const DECK_RANGES = {
+    24: ['9', '10', 'J', 'Q', 'K', 'A'],
+    36: ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'],
+    52: ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
+  };
+  const RANKS = DECK_RANGES[36];
+  const RANK_VALUE = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14 };
   const SUIT_SYMBOL = { S:'♠', H:'♥', D:'♦', C:'♣' };
   const SUIT_COLOR = { S:'black', C:'black', H:'red', D:'red' };
   const SUIT_NAME_LT = { S:'Pikai', H:'Širdys', D:'Būgnai', C:'Kryžiai' };
@@ -569,9 +662,10 @@
   const cardValue = c => RANK_VALUE[c.slice(1)];
   const isTrump = (c, trumpSuit) => c[0] === trumpSuit;
 
-  function createDeck(){
+  function createDeck(deckSize = 36){
+    const ranks = DECK_RANGES[deckSize] || DECK_RANGES[36];
     const d = [];
-    for (const s of SUITS) for (const r of RANKS) d.push(s + r);
+    for (const s of SUITS) for (const r of ranks) d.push(s + r);
     return d;
   }
 
@@ -620,12 +714,14 @@
 
     newGame(opts){
       const mode = opts.mode === 'transfer' ? 'transfer' : 'classic';
+      const deckSize = DECK_RANGES[opts.deckSize] ? opts.deckSize : 36;
       const numPlayers = Math.max(2, Math.min(4, (opts.numPlayers | 0) || 2));
-      const deck = shuffle(createDeck(), opts.rng);
+      const deck = shuffle(createDeck(deckSize), opts.rng);
       const players = [];
       for (let i = 0; i < numPlayers; i++){
         players.push({
           id: i,
+          clientId: (opts.clientIds && opts.clientIds[i]) || ('p_' + i),
           name: (opts.names && opts.names[i]) || ('Žaidėjas ' + (i + 1)),
           isAI: !!(opts.aiFlags && opts.aiFlags[i]),
           hand: deck.splice(0, 6),
@@ -633,7 +729,8 @@
           finishOrder: null
         });
       }
-      const trumpCard = deck[deck.length - 1];
+      // In 24-card 4-player game deck is empty after dealing 24 cards -> last card dealt to last player determines trump suit
+      const trumpCard = deck.length > 0 ? deck[deck.length - 1] : players[numPlayers - 1].hand[5];
       const trumpSuit = trumpCard[0];
 
       // First attacker: holder of lowest trump; else 0
@@ -649,6 +746,7 @@
       const defender = (attacker + 1) % numPlayers;
       return {
         mode,
+        deckSize,
         players,
         deck,
         discard: [],
@@ -657,7 +755,8 @@
         attacker,
         defender,
         table: [],            // [{ attack: 'H7', defense: null | 'H10' }]
-        passedAttackers: [],  // playerIds who clicked "Mušta" in current bout
+        passedAttackers: [],  // playerIds who clicked "Mušta" / "Baigiau"
+        takingInProgress: false,
         phase: 'playing',     // 'playing' | 'gameover'
         loser: null,
         finishCount: 0,
@@ -712,7 +811,7 @@
     },
 
     canTransferWith(state, playerId, card){
-      if (state.phase !== 'playing' || state.mode !== 'transfer') return false;
+      if (state.phase !== 'playing' || state.mode !== 'transfer' || state.takingInProgress) return false;
       if (playerId !== state.defender) return false;
       const p = state.players[playerId];
       if (!p || p.out || !p.hand.includes(card)) return false;
@@ -730,7 +829,7 @@
     },
 
     canDefendWith(state, playerId, card, slotIdx){
-      if (state.phase !== 'playing' || playerId !== state.defender) return false;
+      if (state.phase !== 'playing' || state.takingInProgress || playerId !== state.defender) return false;
       const p = state.players[playerId];
       if (!p || p.out || !p.hand.includes(card)) return false;
       const pair = state.table[slotIdx];
@@ -740,6 +839,7 @@
 
     canTake(state, playerId){
       return state.phase === 'playing' &&
+        !state.takingInProgress &&
         playerId === state.defender &&
         this.undefendedSlots(state).length > 0;
     },
@@ -750,7 +850,7 @@
       const p = state.players[playerId];
       if (!p || p.out) return false;
       if (state.table.length === 0) return false;
-      if (this.undefendedSlots(state).length > 0) return false;
+      if (!state.takingInProgress && this.undefendedSlots(state).length > 0) return false;
       return !state.passedAttackers.includes(playerId);
     },
 
@@ -809,9 +909,19 @@
           state.lastEvent = 'card';
           state.eventSeq = (state.eventSeq || 0) + 1;
           state.lastAnim = { seq: state.eventSeq, type: 'ATTACK', actor: playerId, card: action.card, slot: state.table.length - 1 };
-          state.statusText = `${p.name} meta kortą – ginasi ${state.players[state.defender].name}.`;
-          this._markImmediateOuts(state);
-          this._checkGameOver(state);
+          if (state.takingInProgress){
+            state.statusText = `${p.name} pametė kortą! (${state.players[state.defender].name} ima)`;
+            if (this.allAttackersDoneOrCannotThrow(state)){
+              this._finalizeTake(state);
+            } else {
+              this._markImmediateOuts(state);
+              this._checkGameOver(state);
+            }
+          } else {
+            state.statusText = `${p.name} meta kortą – ginasi ${state.players[state.defender].name}.`;
+            this._markImmediateOuts(state);
+            this._checkGameOver(state);
+          }
           return { ok:true };
         }
 
@@ -864,17 +974,14 @@
         case 'TAKE': {
           if (!this.canTake(state, playerId))
             return { ok:false, error:'Šiuo metu negalima imti.' };
-          for (const pair of state.table){
-            p.hand.push(pair.attack);
-            if (pair.defense) p.hand.push(pair.defense);
-          }
-          state.table = [];
+          state.takingInProgress = true;
           state.passedAttackers = [];
-          state.lastEvent = 'take';
-          state.eventSeq = (state.eventSeq || 0) + 1;
-          state.lastAnim = { seq: state.eventSeq, type: 'TAKE', actor: playerId };
-          state.statusText = `${p.name} paėmė kortas!`;
-          this._finishBout(state, 'take');
+          // If no attacker has anything to throw in, finalize take immediately
+          if (this.allAttackersDoneOrCannotThrow(state)){
+            this._finalizeTake(state);
+          } else {
+            state.statusText = `${p.name} ima kortas – puolėjai dar gali pamesti!`;
+          }
           return { ok:true };
         }
 
@@ -883,9 +990,12 @@
             return { ok:false, error:'Dar ne visos kortos numuštos.' };
           state.passedAttackers.push(playerId);
           if (this.allAttackersDoneOrCannotThrow(state)){
-            this._finishBout(state, 'bito');
+            if (state.takingInProgress) this._finalizeTake(state);
+            else this._finishBout(state, 'bito');
           } else {
-            state.statusText = `${p.name} pasakė „Mušta“.`;
+            state.statusText = state.takingInProgress
+              ? `${p.name} nebepameta.`
+              : `${p.name} pasakė „Mušta“.`;
           }
           return { ok:true };
         }
@@ -893,6 +1003,22 @@
         default:
           return { ok:false, error:'Nežinomas veiksmas.' };
       }
+    },
+
+    _finalizeTake(state){
+      const def = state.players[state.defender];
+      for (const pair of state.table){
+        def.hand.push(pair.attack);
+        if (pair.defense) def.hand.push(pair.defense);
+      }
+      state.table = [];
+      state.takingInProgress = false;
+      state.passedAttackers = [];
+      state.lastEvent = 'take';
+      state.eventSeq = (state.eventSeq || 0) + 1;
+      state.lastAnim = { seq: state.eventSeq, type: 'TAKE', actor: state.defender };
+      state.statusText = `${def.name} paėmė kortas!`;
+      this._finishBout(state, 'take');
     },
 
     _finishBout(state, reason){
@@ -974,6 +1100,8 @@
       const moves = this.legalMovesFor(state, viewerId);
       return {
         mode: state.mode,
+        deckSize: state.deckSize || 36,
+        takingInProgress: !!state.takingInProgress,
         trumpSuit: state.trumpSuit,
         trumpCard: state.deck.length > 0 ? state.trumpCard : null,
         deckCount: state.deck.length,
@@ -987,6 +1115,8 @@
         lastEvent: state.lastEvent,
         eventSeq: state.eventSeq || 0,
         lastAnim: state.lastAnim || null,
+        turnDeadline: state.turnDeadline || 0,
+        sessionScores: state.sessionScores || [],
         viewerId,
         moves,
         players: state.players.map(p => ({
@@ -1240,11 +1370,16 @@
   const app = {
     role: 'solo',          // 'solo' | 'host' | 'guest'
     mySeat: 0,
+    clientId: null,
     roomCode: null,
     peer: null,
     hostConn: null,        // guest -> host DataConnection
-    guestConns: new Map(), // host: peerId -> { conn, name, seat }
-    lobbyPlayers: [],      // [{ name, isHost, peerId }]
+    guestConns: new Map(), // host: peerId -> { conn, name, seat, clientId }
+    lobbyPlayers: [],      // [{ name, isHost, peerId, clientId }]
+    sessionScores: {},     // clientId -> { name, wins, durnius, games }
+    scoreRecordedForGame: false,
+    turnTimerSec: 0,
+    turnTimerInterval: null,
     gameState: null,       // authoritative state (solo or host)
     viewState: null,       // sanitized state rendered on screen
     selectedCard: null,
@@ -1254,6 +1389,129 @@
     lastDropRect: null,
     gameOverShown: false
   };
+
+  function getClientId(){
+    if (app.clientId) return app.clientId;
+    try {
+      let id = localStorage.getItem('durnius_cid');
+      if (!id){
+        id = 'c_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        localStorage.setItem('durnius_cid', id);
+      }
+      app.clientId = id;
+      return id;
+    } catch(_){
+      app.clientId = 'c_' + Math.random().toString(36).slice(2, 10);
+      return app.clientId;
+    }
+  }
+
+  function getSessionScoreList(){
+    return Object.values(app.sessionScores).sort((a,b) => (b.wins - a.wins) || (a.durnius - b.durnius));
+  }
+
+  function recordGameScore(state){
+    if (!state || state.phase !== 'gameover' || app.scoreRecordedForGame) return;
+    app.scoreRecordedForGame = true;
+    for (const p of state.players){
+      const key = p.clientId || p.name;
+      if (!app.sessionScores[key]){
+        app.sessionScores[key] = { name: p.name.replace(' (AI)', ''), wins: 0, durnius: 0, games: 0 };
+      }
+      const rec = app.sessionScores[key];
+      rec.name = p.name.replace(' (AI)', '');
+      rec.games++;
+      if (state.loser === p.id) rec.durnius++;
+      else if (state.loser !== null) rec.wins++;
+    }
+    state.sessionScores = getSessionScoreList();
+  }
+
+  function renderScoreList(containerEl, scores){
+    containerEl.innerHTML = '';
+    if (!scores || scores.length === 0){
+      containerEl.innerHTML = '<div class="hint">Dar nesužaista nė viena partija.</div>';
+      return;
+    }
+    scores.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'seat';
+      div.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="tag live">🏆 ${s.wins} &nbsp;•&nbsp; 🤡 ${s.durnius}</span>`;
+      containerEl.appendChild(div);
+    });
+  }
+
+  function showReactionBubble(seatId, text){
+    const rect = getSeatAnchorRect(seatId, app.mySeat);
+    const b = document.createElement('div');
+    b.className = 'react-bubble';
+    b.textContent = text;
+    b.style.left = Math.max(60, Math.min(window.innerWidth - 60, rect.left + rect.width / 2)) + 'px';
+    b.style.top = (seatId === app.mySeat ? Math.max(90, rect.top - 48) : (rect.top + rect.height + 12)) + 'px';
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 2500);
+  }
+
+  function sendReaction(text){
+    $('reactBar').classList.remove('open');
+    showReactionBubble(app.mySeat, text);
+    if (app.role === 'guest' && app.hostConn && app.hostConn.open){
+      app.hostConn.send({ type: 'REACT', text });
+    } else if (app.role === 'host'){
+      for (const entry of app.guestConns.values()){
+        try { entry.conn.send({ type: 'REACT', seat: app.mySeat, text }); } catch(_){}
+      }
+    }
+  }
+
+  function resetTurnDeadline(){
+    if (!app.gameState || app.gameState.phase !== 'playing' || !app.turnTimerSec){
+      if (app.gameState) app.gameState.turnDeadline = 0;
+      return;
+    }
+    app.gameState.turnDeadline = Date.now() + app.turnTimerSec * 1000;
+  }
+
+  function handleTurnTimeout(){
+    if (app.role === 'guest' || !app.gameState || app.gameState.phase !== 'playing') return;
+    const st = app.gameState;
+    if (!st.turnDeadline || Date.now() < st.turnDeadline) return;
+
+    // Auto-resolve stalled turn cleanly
+    const undef = DurniusEngine.undefendedSlots(st);
+    if (undef.length > 0 && !st.takingInProgress){
+      DurniusEngine.applyAction(st, st.defender, { type: 'TAKE' });
+    } else if (st.table.length === 0){
+      const atk = st.players[st.attacker];
+      if (atk && atk.hand.length > 0){
+        DurniusEngine.applyAction(st, st.attacker, { type: 'ATTACK', card: atk.hand[0] });
+      }
+    } else {
+      for (const p of st.players){
+        if (!p.out && p.id !== st.defender && DurniusEngine.canBito(st, p.id)){
+          DurniusEngine.applyAction(st, p.id, { type: 'BITO' });
+        }
+      }
+    }
+    resetTurnDeadline();
+    syncAndRender();
+    scheduleAI();
+  }
+
+  function updateTimerPill(){
+    const pill = $('pillTimer');
+    const vs = app.viewState;
+    if (!vs || vs.phase !== 'playing' || !vs.turnDeadline){
+      pill.style.display = 'none';
+      return;
+    }
+    const left = Math.max(0, Math.ceil((vs.turnDeadline - Date.now()) / 1000));
+    pill.style.display = 'inline-block';
+    pill.textContent = `⏱️ ${left}s`;
+    pill.classList.toggle('warn', left <= 6);
+    if (left === 0 && app.role !== 'guest') handleTurnTimeout();
+  }
+  setInterval(updateTimerPill, 400);
 
   function getMyName(){
     const raw = ($('playerName').value || '').trim();
@@ -1288,12 +1546,17 @@
     app.gameOverShown = false;
 
     const bots = parseInt(getSegVal('soloBots'), 10) || 1;
-    const mode = getSegVal('soloMode') || 'classic';
+    const mode = getSegVal('soloMode') || 'transfer';
+    const deckSize = parseInt(getSegVal('soloDeck'), 10) || 36;
     const numPlayers = bots + 1;
     const names = [getMyName(), ...BOT_NAMES.slice(0, bots)];
+    const clientIds = [getClientId(), ...BOT_NAMES.slice(0, bots).map((_,i) => 'bot_' + i)];
     const aiFlags = [false, ...Array(bots).fill(true)];
 
-    app.gameState = DurniusEngine.newGame({ mode, numPlayers, names, aiFlags });
+    app.turnTimerSec = 0;
+    app.scoreRecordedForGame = false;
+    app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers, names, clientIds, aiFlags });
+    app.gameState.sessionScores = getSessionScoreList();
     showScreen('game');
     syncAndRender();
     scheduleAI();
@@ -1310,7 +1573,8 @@
     app.mySeat = 0;
     const code = genRoomCode();
     app.roomCode = code;
-    app.lobbyPlayers = [{ name: getMyName(), isHost: true, peerId: 'HOST' }];
+    app.sessionScores = {};
+    app.lobbyPlayers = [{ name: getMyName(), isHost: true, peerId: 'HOST', clientId: getClientId() }];
 
     $('hostCode').textContent = code;
     $('hostNetDot').className = 'dot warn';
@@ -1356,23 +1620,57 @@
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'HELLO'){
-      const maxP = parseInt(getSegVal('hostPlayers'), 10) || 2;
+      const gName = String(msg.name || 'Svečias').trim().slice(0, 16) || 'Svečias';
+      const gCid = String(msg.clientId || conn.peer).slice(0, 32);
+
+      // Reconnect check: if game is running and this clientId belongs to an existing seat, restore them!
       if (app.gameState && app.gameState.phase === 'playing'){
+        const seatPl = app.gameState.players.find(pl => pl.clientId === gCid && pl.id !== 0);
+        if (seatPl){
+          seatPl.isAI = false;
+          seatPl.name = gName;
+          app.guestConns.set(conn.peer, { conn, name: gName, seat: seatPl.id, clientId: gCid });
+          if (!app.lobbyPlayers.some(p => p.clientId === gCid)){
+            app.lobbyPlayers.push({ name: gName, isHost: false, peerId: conn.peer, clientId: gCid });
+          } else {
+            const lp = app.lobbyPlayers.find(p => p.clientId === gCid);
+            lp.peerId = conn.peer;
+            lp.name = gName;
+          }
+          toast(`🔄 ${gName} grįžo į partiją!`);
+          syncAndRender();
+          return;
+        }
         conn.send({ type:'ERROR', message:'Žaidimas šiame kambaryje jau vyksta.' });
         setTimeout(() => conn.close(), 300);
         return;
       }
+
+      const maxP = parseInt(getSegVal('hostPlayers'), 10) || 2;
       if (app.lobbyPlayers.length >= maxP){
         conn.send({ type:'ERROR', message:'Kambarys pilnas.' });
         setTimeout(() => conn.close(), 300);
         return;
       }
-      const gName = String(msg.name || 'Svečias').trim().slice(0, 16) || 'Svečias';
-      app.guestConns.set(conn.peer, { conn, name: gName, seat: -1 });
-      app.lobbyPlayers.push({ name: gName, isHost: false, peerId: conn.peer });
+      app.guestConns.set(conn.peer, { conn, name: gName, seat: -1, clientId: gCid });
+      app.lobbyPlayers.push({ name: gName, isHost: false, peerId: conn.peer, clientId: gCid });
       toast(`${gName} prisijungė!`);
       renderHostLobby();
       broadcastLobby();
+      return;
+    }
+
+    if (msg.type === 'REACT'){
+      const entry = app.guestConns.get(conn.peer);
+      if (!entry || entry.seat < 0) return;
+      const txt = String(msg.text || '').slice(0, 18);
+      if (!txt) return;
+      showReactionBubble(entry.seat, txt);
+      for (const [pid, other] of app.guestConns.entries()){
+        if (pid !== conn.peer){
+          try { other.conn.send({ type: 'REACT', seat: entry.seat, text: txt }); } catch(_){}
+        }
+      }
       return;
     }
 
@@ -1384,6 +1682,7 @@
         conn.send({ type:'TOAST', message: res.error });
         return;
       }
+      resetTurnDeadline();
       syncAndRender();
       scheduleAI();
     }
@@ -1455,8 +1754,10 @@
 
   function startHostGame(){
     const maxP = parseInt(getSegVal('hostPlayers'), 10) || 2;
-    const mode = getSegVal('hostMode') || 'classic';
+    const mode = getSegVal('hostMode') || 'transfer';
+    const deckSize = parseInt(getSegVal('hostDeck'), 10) || 36;
     const fillBots = getSegVal('hostBots') === 'yes';
+    app.turnTimerSec = parseInt(getSegVal('hostTimer'), 10) || 0;
     const humans = app.lobbyPlayers.slice(0, maxP);
     if (!fillBots && humans.length < 2){
       toast('Be botų reikia bent 2 prisijungusių žaidėjų.');
@@ -1470,18 +1771,22 @@
     }
 
     const names = [];
+    const clientIds = [];
     const aiFlags = [];
     let botIdx = 0;
     for (let i = 0; i < total; i++){
       if (humans[i]){
         names.push(humans[i].name);
+        clientIds.push(humans[i].clientId || ('h_' + i));
         aiFlags.push(false);
         if (!humans[i].isHost){
           const entry = app.guestConns.get(humans[i].peerId);
           if (entry) entry.seat = i;
         }
       } else {
-        names.push(BOT_NAMES[botIdx++ % BOT_NAMES.length]);
+        names.push(BOT_NAMES[botIdx % BOT_NAMES.length]);
+        clientIds.push('bot_' + botIdx);
+        botIdx++;
         aiFlags.push(true);
       }
     }
@@ -1489,7 +1794,10 @@
     app.mySeat = 0;
     app.selectedCard = null;
     app.gameOverShown = false;
-    app.gameState = DurniusEngine.newGame({ mode, numPlayers: total, names, aiFlags });
+    app.scoreRecordedForGame = false;
+    app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers: total, names, clientIds, aiFlags });
+    app.gameState.sessionScores = getSessionScoreList();
+    resetTurnDeadline();
     $('ovGameOver').classList.remove('active');
     showScreen('game');
     syncAndRender();
@@ -1532,7 +1840,9 @@
 
       conn.on('open', () => {
         clearTimeout(timeout);
-        conn.send({ type: 'HELLO', name: getMyName() });
+        try { sessionStorage.setItem('durnius_last_room', code); } catch(_){}
+        $('reconnectBar').style.display = 'none';
+        conn.send({ type: 'HELLO', name: getMyName(), clientId: getClientId() });
         $('guestCodeLbl').textContent = code;
         $('guestNetDot').className = 'dot on';
         $('guestNetTxt').textContent = 'Prisijungta';
@@ -1542,10 +1852,16 @@
       conn.on('data', msg => handleGuestIncoming(msg));
 
       conn.on('close', () => {
-        toast('Ryšys su kambariu nutrūko.');
+        const prevRoom = app.roomCode;
+        toast('Ryšys nutrūko – gali grįžti į tą pačią vietą!');
         cleanupNetwork();
         $('ovGameOver').classList.remove('active');
         showScreen('home');
+        if (prevRoom){
+          $('reconnectTxt').textContent = `Grįžti į kambarį ${prevRoom}?`;
+          $('reconnectBar').style.display = 'flex';
+          $('reconnectBar').dataset.room = prevRoom;
+        }
       });
 
       conn.on('error', () => {
@@ -1571,6 +1887,10 @@
     }
     if (msg.type === 'TOAST'){
       toast(msg.message);
+      return;
+    }
+    if (msg.type === 'REACT'){
+      showReactionBubble(msg.seat, msg.text);
       return;
     }
     if (msg.type === 'LOBBY'){
@@ -1601,6 +1921,8 @@
   /* --- Sync, Broadcast & AI Loop --- */
   function syncAndRender(){
     if (!app.gameState) return;
+    if (app.gameState.phase === 'gameover') recordGameScore(app.gameState);
+    app.gameState.sessionScores = getSessionScoreList();
     app.viewState = DurniusEngine.getSanitizedState(app.gameState, app.mySeat);
     renderGame(app.viewState);
 
@@ -1628,6 +1950,7 @@
       toast(res.error);
       return;
     }
+    resetTurnDeadline();
     syncAndRender();
     scheduleAI();
   }
@@ -2105,11 +2428,20 @@
     ]);
     const transferSet = new Set(vs.moves.transferCards);
 
-    myHand.forEach(cardId => {
+    const count = myHand.length;
+    const fanStrength = count <= 1 ? 0 : Math.max(0.25, Math.min(1, (10 - count * 0.45) / 8)) * (scale > 1.2 ? 0.55 : 1);
+    const mid = (count - 1) / 2;
+
+    myHand.forEach((cardId, idx) => {
       const canPlay = playableSet.has(cardId);
       const canXfer = transferSet.has(cardId);
       const cls = (canPlay ? 'playable' : (playableSet.size > 0 ? 'dim' : '')) + (canXfer ? ' transferable' : '');
       const el = createCardEl(cardId, vs.trumpSuit, cls);
+      const norm = count > 1 ? (idx - mid) / Math.max(1, mid) : 0;
+      const rot = norm * 9 * fanStrength;
+      const yLift = norm * norm * 10 * fanStrength;
+      el.style.setProperty('--fan-rot', rot.toFixed(2) + 'deg');
+      el.style.setProperty('--fan-y', yLift.toFixed(1) + 'px');
       if (canXfer){
         const tag = document.createElement('div');
         tag.className = 'xfer-tag';
@@ -2146,10 +2478,12 @@
     if (vs.moves.canBito){
       const btnBito = document.createElement('button');
       btnBito.className = 'btn small';
-      btnBito.textContent = '✅ Mušta';
+      btnBito.textContent = vs.takingInProgress ? '✅ Baigiau pamesti' : '✅ Mušta';
       btnBito.addEventListener('click', () => sendPlayerAction({ type:'BITO' }));
       actEl.appendChild(btnBito);
     }
+
+    updateTimerPill();
 
     // Game Over modal
     if (vs.phase === 'gameover' && !app.gameOverShown){
@@ -2192,6 +2526,7 @@
       list.appendChild(div);
     });
 
+    renderScoreList($('goSessionScores'), vs.sessionScores || getSessionScoreList());
     $('btnRematch').style.display = app.role === 'guest' ? 'none' : 'block';
     $('ovGameOver').classList.add('active');
   }
@@ -2201,9 +2536,33 @@
    * ========================================================================= */
   bindSeg('soloBots');
   bindSeg('soloMode');
+  bindSeg('soloDeck');
   bindSeg('hostPlayers', () => { renderHostLobby(); broadcastLobby(); });
   bindSeg('hostMode', () => { renderHostLobby(); broadcastLobby(); });
+  bindSeg('hostDeck', () => { renderHostLobby(); broadcastLobby(); });
+  bindSeg('hostTimer', () => { renderHostLobby(); broadcastLobby(); });
   bindSeg('hostBots', () => { renderHostLobby(); broadcastLobby(); });
+
+  $('btnReact').addEventListener('click', () => {
+    $('sizeBar').classList.remove('open');
+    $('reactBar').classList.toggle('open');
+  });
+  $('reactBar').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => sendReaction(b.dataset.r));
+  });
+
+  $('btnScore').addEventListener('click', () => {
+    const scores = (app.viewState && app.viewState.sessionScores) || getSessionScoreList();
+    renderScoreList($('scoreList'), scores);
+    $('ovScore').classList.add('active');
+  });
+  $('btnCloseScore').addEventListener('click', () => $('ovScore').classList.remove('active'));
+  $('ovScore').addEventListener('click', e => { if (e.target === $('ovScore')) $('ovScore').classList.remove('active'); });
+
+  $('btnReconnect').addEventListener('click', () => {
+    const rc = $('reconnectBar').dataset.room || sessionStorage.getItem('durnius_last_room');
+    if (rc) joinOnlineRoom(rc);
+  });
 
   $('btnSolo').addEventListener('click', startSolo);
   $('btnHost').addEventListener('click', createOnlineRoom);
@@ -2299,8 +2658,19 @@
     if (saved) $('playerName').value = saved;
   } catch(_){}
 
-  // Check PeerJS availability
+  // Check PeerJS availability & register PWA Service Worker
   window.addEventListener('load', () => {
+    if ('serviceWorker' in navigator && location.protocol !== 'file:'){
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    try {
+      const lastRoom = sessionStorage.getItem('durnius_last_room');
+      if (lastRoom && !location.search.includes('room=')){
+        $('reconnectTxt').textContent = `Grįžti į kambarį ${lastRoom}?`;
+        $('reconnectBar').dataset.room = lastRoom;
+        $('reconnectBar').style.display = 'flex';
+      }
+    } catch(_){}
     if (typeof Peer !== 'undefined'){
       $('netDot').className = 'dot on';
       $('netTxt').textContent = 'Online paruošta';
