@@ -453,6 +453,16 @@
       <button data-v="36" class="on">36 kortos</button>
       <button data-v="52">52 kortos</button>
     </div>
+    <div class="seg" id="soloSpeed">
+      <button data-v="slow">🐢 Lėtas AI</button>
+      <button data-v="normal" class="on">⚡ Normalus AI</button>
+      <button data-v="fast">🚀 Greitas AI</button>
+    </div>
+    <div class="seg" id="soloTimer">
+      <button data-v="0" class="on">Be laikmačio</button>
+      <button data-v="20">⏱️ 20s</button>
+      <button data-v="30">⏱️ 30s</button>
+    </div>
     <button class="btn" id="btnSolo">▶ Žaisti prieš AI</button>
 
     <div id="reconnectBar">
@@ -870,7 +880,7 @@
 
     legalMovesFor(state, playerId){
       const moves = { attackCards:[], defendMap:{}, transferCards:[], canTake:false, canBito:false };
-      if (state.phase !== 'playing') return moves;
+      if (state.phase !== 'playing' || state.pendingResolution) return moves;
       const p = state.players[playerId];
       if (!p || p.out) return moves;
 
@@ -912,7 +922,8 @@
           if (state.takingInProgress){
             state.statusText = `${p.name} pametė kortą! (${state.players[state.defender].name} ima)`;
             if (this.allAttackersDoneOrCannotThrow(state)){
-              this._finalizeTake(state);
+              if (action._instant) this._finalizeTake(state);
+              else state.pendingResolution = 'take';
             } else {
               this._markImmediateOuts(state);
               this._checkGameOver(state);
@@ -942,9 +953,10 @@
           state.lastAnim = { seq: state.eventSeq, type: 'DEFEND', actor: playerId, card: action.card, slot };
           state.statusText = `${p.name} numušė!`;
 
-          // If all defended & no one can throw in (or table full / defender empty), auto-bito
+          // If all defended & no one can throw in (or table full / defender empty), pause briefly before auto-bito
           if (this.undefendedSlots(state).length === 0 && this.allAttackersDoneOrCannotThrow(state)){
-            this._finishBout(state, 'bito');
+            if (action._instant) this._finishBout(state, 'bito');
+            else state.pendingResolution = 'bito';
           } else {
             this._markImmediateOuts(state);
             this._checkGameOver(state);
@@ -1003,6 +1015,13 @@
         default:
           return { ok:false, error:'Nežinomas veiksmas.' };
       }
+    },
+
+    resolvePendingBout(state){
+      const kind = state.pendingResolution;
+      state.pendingResolution = null;
+      if (kind === 'bito') this._finishBout(state, 'bito');
+      else if (kind === 'take') this._finalizeTake(state);
     },
 
     _finalizeTake(state){
@@ -1228,7 +1247,7 @@
                 seen.add(pid);
                 const mv = this.chooseAIMove(st, pid);
                 if (mv){
-                  const res = this.applyAction(st, pid, mv);
+                  const res = this.applyAction(st, pid, { ...mv, _instant: true });
                   assert(res.ok, `Action failed: ${JSON.stringify(mv)} -> ${res.error}`);
                   acted = true;
                   break;
@@ -1553,10 +1572,12 @@
     const clientIds = [getClientId(), ...BOT_NAMES.slice(0, bots).map((_,i) => 'bot_' + i)];
     const aiFlags = [false, ...Array(bots).fill(true)];
 
-    app.turnTimerSec = 0;
+    app.turnTimerSec = parseInt(getSegVal('soloTimer'), 10) || 0;
+    app.aiSpeed = getSegVal('soloSpeed') || 'normal';
     app.scoreRecordedForGame = false;
     app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers, names, clientIds, aiFlags });
     app.gameState.sessionScores = getSessionScoreList();
+    resetTurnDeadline();
     showScreen('game');
     syncAndRender();
     scheduleAI();
@@ -1955,12 +1976,32 @@
     scheduleAI();
   }
 
+  function getAIDelayMs(isNewBout){
+    const spd = app.aiSpeed || 'normal';
+    const base = spd === 'slow' ? 1850 : (spd === 'fast' ? 720 : 1250);
+    const jitter = spd === 'slow' ? 450 : (spd === 'fast' ? 220 : 350);
+    return base + Math.floor(Math.random() * jitter) + (isNewBout ? 320 : 0);
+  }
+
   function scheduleAI(){
     clearTimeout(app.aiTimer);
     if (app.role === 'guest' || !app.gameState || app.gameState.phase !== 'playing') return;
 
     const st = app.gameState;
-    // Check if an AI player should act now
+
+    // 1. If a bout just finished (last card landed), pause ~950ms so players clearly see the final card before sweeping
+    if (st.pendingResolution){
+      app.aiTimer = setTimeout(() => {
+        if (!app.gameState || app.gameState.phase !== 'playing') return;
+        DurniusEngine.resolvePendingBout(app.gameState);
+        resetTurnDeadline();
+        syncAndRender();
+        scheduleAI();
+      }, 950);
+      return;
+    }
+
+    // 2. Check if an AI player should act now
     const candidates = [st.defender, st.attacker, ...st.players.map(p => p.id)];
     const seen = new Set();
     let actorId = null;
@@ -1980,15 +2021,17 @@
     }
 
     if (actorId !== null && move){
+      const delay = getAIDelayMs(st.table.length === 0);
       app.aiTimer = setTimeout(() => {
-        if (!app.gameState || app.gameState.phase !== 'playing') return;
+        if (!app.gameState || app.gameState.phase !== 'playing' || app.gameState.pendingResolution) return;
         const freshMove = DurniusEngine.chooseAIMove(app.gameState, actorId);
         if (freshMove){
           DurniusEngine.applyAction(app.gameState, actorId, freshMove);
+          resetTurnDeadline();
           syncAndRender();
           scheduleAI();
         }
-      }, 650);
+      }, delay);
     }
   }
 
@@ -2537,6 +2580,8 @@
   bindSeg('soloBots');
   bindSeg('soloMode');
   bindSeg('soloDeck');
+  bindSeg('soloSpeed');
+  bindSeg('soloTimer');
   bindSeg('hostPlayers', () => { renderHostLobby(); broadcastLobby(); });
   bindSeg('hostMode', () => { renderHostLobby(); broadcastLobby(); });
   bindSeg('hostDeck', () => { renderHostLobby(); broadcastLobby(); });
