@@ -223,8 +223,8 @@
   #tableCards{
     --card-w:calc(clamp(46px, 13vw, 66px) * var(--table-scale, 1));
     --card-h:calc(var(--card-w) * 1.44);
-    flex:1;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;align-items:center;
-    align-content:center;width:100%;max-width:520px;padding:6px 8px;min-height:0;overflow-y:auto;
+    flex:1;display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;align-items:center;
+    align-content:center;width:100%;max-width:520px;padding:8px 10px;min-height:0;overflow-y:auto;
   }
   .table-empty{
     font-size:13px;color:rgba(207,227,214,.45);border:1.5px dashed rgba(212,175,55,.22);
@@ -282,11 +282,13 @@
   /* ===== Cards ===== */
   .card{
     width:var(--card-w);height:var(--card-h);border-radius:9px;position:relative;
-    background:linear-gradient(160deg,#ffffff 0%,#f3efe2 100%);
-    border:1px solid #b9b29a;
-    box-shadow:0 3px 8px rgba(0,0,0,.48);
+    background:#faf8f0;
+    border:1.5px solid #bfb8a2;
+    box-shadow:0 2px 5px rgba(0,0,0,.38);
     flex-shrink:0;
-    transition:transform .18s cubic-bezier(.22,1,.36,1), box-shadow .16s ease, filter .16s ease, opacity .15s;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    transition:transform .16s cubic-bezier(.22,1,.36,1), opacity .14s;
   }
   .card .corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1;}
   .card .corner b{font-size:calc(var(--card-w)*0.27);font-weight:900;letter-spacing:-0.5px;}
@@ -305,14 +307,14 @@
       linear-gradient(160deg,#14503a,#0a3325);
     border:2px solid var(--gold-dim);
   }
-  .card.trump{box-shadow:0 0 0 2px rgba(212,175,55,.9), 0 0 12px rgba(212,175,55,.4), 0 3px 8px rgba(0,0,0,.48);}
+  .card.trump{border:2px solid var(--gold);box-shadow:0 2px 7px rgba(212,175,55,.45);}
   .card.playable{cursor:grab;transform:translateY(-6px);touch-action:none;}
   .card.playable::after{
     content:"";position:absolute;inset:-2.5px;border-radius:11px;
-    box-shadow:0 0 0 2px rgba(134,239,172,.85);pointer-events:none;
+    border:2px solid rgba(134,239,172,.88);pointer-events:none;
   }
   .card.transferable::after{
-    box-shadow:0 0 0 2.5px #38bdf8, 0 0 12px rgba(56,189,248,.55);
+    border:2.5px solid #38bdf8;
   }
   .card .xfer-tag{
     position:absolute;top:-8px;right:-6px;z-index:6;
@@ -400,9 +402,8 @@
 
   /* ===== Overlay / Modal ===== */
   .overlay{
-    position:absolute;inset:0;background:rgba(0,0,0,.7);display:none;
+    position:absolute;inset:0;background:rgba(3,18,12,.82);display:none;
     align-items:center;justify-content:center;z-index:100;padding:18px;
-    backdrop-filter:blur(4px);
   }
   .overlay.active{display:flex;}
   .modal{
@@ -2256,6 +2257,7 @@
     return null;
   }
 
+  let dragRaf = 0;
   function onDragMove(e){
     if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
     e.preventDefault();
@@ -2266,20 +2268,27 @@
     d.dy = e.clientY - d.startY;
     d.tilt = Math.max(-14, Math.min(14, d.tilt * 0.7 + vx * 0.65));
 
-    d.ghost.style.transform = `translate3d(${d.dx}px,${d.dy - 14}px,0) rotate(${d.tilt.toFixed(1)}deg) scale(1.12)`;
+    if (!dragRaf){
+      dragRaf = requestAnimationFrame(() => {
+        dragRaf = 0;
+        if (!activeDrag) return;
+        const ad = activeDrag;
+        ad.ghost.style.transform = `translate3d(${ad.dx}px,${ad.dy - 14}px,0) rotate(${ad.tilt.toFixed(1)}deg) scale(1.1)`;
 
-    // Update hover visual feedback
-    $('tableCards').classList.remove('hover-target');
-    $('transferZone').classList.remove('hover-target');
-    $('tableCards').querySelectorAll('.pair').forEach(p => p.classList.remove('hover-target'));
+        $('tableCards').classList.remove('hover-target');
+        $('transferZone').classList.remove('hover-target');
+        $('tableCards').querySelectorAll('.pair').forEach(p => p.classList.remove('hover-target'));
 
-    const cx = d.originRect.left + d.originRect.width/2 + d.dx;
-    const cy = d.originRect.top + d.originRect.height/2 + d.dy - 14;
-    const hit = hitTestDrag(cx, cy);
-    if (hit && hit.el) hit.el.classList.add('hover-target');
+        const cx = ad.originRect.left + ad.originRect.width/2 + ad.dx;
+        const cy = ad.originRect.top + ad.originRect.height/2 + ad.dy - 14;
+        const hit = hitTestDrag(cx, cy);
+        if (hit && hit.el) hit.el.classList.add('hover-target');
+      });
+    }
   }
 
   function finishDragCleanup(){
+    if (dragRaf){ cancelAnimationFrame(dragRaf); dragRaf = 0; }
     window.removeEventListener('pointermove', onDragMove);
     window.removeEventListener('pointerup', onDragEnd);
     window.removeEventListener('pointercancel', onDragCancel);
@@ -2455,10 +2464,10 @@
         const isNewAtk = anim && (anim.type === 'ATTACK' || anim.type === 'TRANSFER') && anim.slot === idx;
         const isNewDef = anim && anim.type === 'DEFEND' && anim.slot === idx;
 
-        const atkEl = createCardEl(pair.attack, vs.trumpSuit, 'atk' + (isNewAtk ? ' land-pop' : ''));
+        const atkEl = createCardEl(pair.attack, vs.trumpSuit, 'atk');
         pEl.appendChild(atkEl);
         if (pair.defense){
-          const defEl = createCardEl(pair.defense, vs.trumpSuit, 'def' + (isNewDef ? ' land-pop' : ''));
+          const defEl = createCardEl(pair.defense, vs.trumpSuit, 'def');
           pEl.appendChild(defEl);
         }
         const tap = document.createElement('div');
@@ -2466,23 +2475,24 @@
         pEl.appendChild(tap);
         tableEl.appendChild(pEl);
 
-        // Launch flying-card animation from actor (or user drop point) into the newly placed card
+        // Smooth FLIP glide directly on the real card element (zero ghost overlap or flicker!)
         if (isNewAtk || isNewDef){
           const targetEl = isNewDef ? pEl.querySelector('.card.def') : atkEl;
           const fromR = (anim.actor === vs.viewerId && app.lastDropRect)
             ? app.lastDropRect
             : getSeatAnchorRect(anim.actor, vs.viewerId);
           app.lastDropRect = null;
-          requestAnimationFrame(() => {
+          if (targetEl && targetEl.animate){
             const toR = targetEl.getBoundingClientRect();
-            targetEl.style.visibility = 'hidden';
-            animateFlyCard(anim.card, vs.trumpSuit, fromR, toR, {
-              duration: anim.actor === vs.viewerId ? 170 : 300,
-              rotStart: anim.actor === vs.viewerId ? 0 : -12,
-              rotEnd: isNewDef ? 7 : 0
-            });
-            setTimeout(() => { targetEl.style.visibility = ''; }, anim.actor === vs.viewerId ? 165 : 295);
-          });
+            const dx = fromR.left - toR.left;
+            const dy = fromR.top - toR.top;
+            const endRot = isNewDef ? 'rotate(7deg)' : 'rotate(0deg)';
+            const startRot = anim.actor === vs.viewerId ? 'rotate(0deg)' : 'rotate(-10deg)';
+            targetEl.animate([
+              { transform: `translate3d(${dx}px,${dy}px,0) ${startRot} scale(1.06)` },
+              { transform: `translate3d(0,0,0) ${endRot} scale(1)` }
+            ], { duration: anim.actor === vs.viewerId ? 170 : 270, easing: 'cubic-bezier(.22,1,.36,1)' });
+          }
         }
       });
     }
