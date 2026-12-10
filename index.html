@@ -494,53 +494,61 @@
       <button class="btn ghost small" id="btnLogout" style="padding:5px 10px;font-size:12px;">Atsijungti / keisti paskyrą</button>
     </div>
 
-    <div class="divider"></div>
-    <div class="label">Žaisti prieš AI (be interneto)</div>
-    <div class="seg" id="soloBots">
-      <button data-v="1" class="on">1 botas</button>
-      <button data-v="2">2 botai</button>
-      <button data-v="3">3 botai</button>
-    </div>
-    <div class="seg" id="soloMode">
-      <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
-      <button data-v="classic">Klasikinis</button>
-    </div>
-    <div class="seg" id="soloDeck">
-      <button data-v="24">24 kortos</button>
-      <button data-v="36" class="on">36 kortos</button>
-      <button data-v="52">52 kortos</button>
-    </div>
-    <div class="seg" id="soloSpeed">
-      <button data-v="slow">🐢 Lėtas AI</button>
-      <button data-v="normal" class="on">⚡ Normalus AI</button>
-      <button data-v="fast">🚀 Greitas AI</button>
-    </div>
-    <div class="seg" id="soloTimer">
-      <button data-v="0" class="on">Be laikmačio</button>
-      <button data-v="20">⏱️ 20s</button>
-      <button data-v="30">⏱️ 30s</button>
-    </div>
-    <button class="btn" id="btnSolo">▶ Žaisti prieš AI</button>
-
     <div id="reconnectBar">
       <span id="reconnectTxt">Nutrūko ryšys su kambariu?</span>
       <button class="btn small" id="btnReconnect">🔄 Grįžti</button>
     </div>
 
     <div class="divider"></div>
-    <div class="row" style="justify-content:space-between;">
-      <div class="label">Žaisti internetu (2–4 žaidėjai)</div>
-      <span class="net-badge" id="netBadge"><span class="dot warn" id="netDot"></span><span id="netTxt">Tikrinama…</span></span>
+    <div class="row" id="homeModeRow">
+      <button class="btn ghost" id="btnModeOnline" style="flex:1;padding:13px 8px;">🌐 Multiplayer</button>
+      <button class="btn ghost" id="btnModeBots" style="flex:1;padding:13px 8px;">🤖 Prieš botus</button>
     </div>
-    <div class="row">
-      <button class="btn ghost" id="btnHost" style="flex:1;">🏠 Sukurti kambarį</button>
-      <button class="btn ghost" id="btnShowJoin" style="flex:1;">🔑 Prisijungti</button>
+
+    <div id="panelOnline" style="display:none;flex-direction:column;gap:9px;">
+      <div class="row" style="justify-content:space-between;">
+        <div class="label">Žaisti internetu (2–4 žaidėjai)</div>
+        <span class="net-badge" id="netBadge"><span class="dot warn" id="netDot"></span><span id="netTxt">Tikrinama…</span></span>
+      </div>
+      <div id="joinInline" style="display:flex;flex-direction:column;gap:8px;">
+        <input type="text" id="joinCode" class="code" maxlength="4" placeholder="KODAS" autocomplete="off">
+        <button class="btn" id="btnJoin">🔑 Prisijungti prie kambario</button>
+        <div class="hint" id="joinHint">Įvesk 4 simbolių kodą, jei draugas jau sukūrė kambarį.</div>
+      </div>
+      <div class="divider"></div>
+      <button class="btn ghost" id="btnHost">🏠 Sukurti naują kambarį</button>
     </div>
-    <div id="joinInline" style="display:none;flex-direction:column;gap:8px;">
-      <input type="text" id="joinCode" class="code" maxlength="4" placeholder="KODAS" autocomplete="off">
-      <button class="btn" id="btnJoin">Prisijungti prie kambario</button>
-      <div class="hint" id="joinHint">Įvesk 4 simbolių kambario kodą iš draugo.</div>
+
+    <div id="panelBots" style="display:none;flex-direction:column;gap:9px;">
+      <div class="label">Žaisti prieš AI (be interneto)</div>
+      <div class="seg" id="soloBots">
+        <button data-v="1" class="on">1 botas</button>
+        <button data-v="2">2 botai</button>
+        <button data-v="3">3 botai</button>
+      </div>
+      <div class="seg" id="soloMode">
+        <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
+        <button data-v="classic">Klasikinis</button>
+      </div>
+      <div class="seg" id="soloDeck">
+        <button data-v="24">24 kortos</button>
+        <button data-v="36" class="on">36 kortos</button>
+        <button data-v="52">52 kortos</button>
+      </div>
+      <div class="seg" id="soloSpeed">
+        <button data-v="slow">🐢 Lėtas AI</button>
+        <button data-v="normal" class="on">⚡ Normalus AI</button>
+        <button data-v="fast">🚀 Greitas AI</button>
+      </div>
+      <div class="seg" id="soloTimer">
+        <button data-v="0" class="on">Be laikmačio</button>
+        <button data-v="20">⏱️ 20s</button>
+        <button data-v="30">⏱️ 30s</button>
+      </div>
+      <button class="btn" id="btnSolo">▶ Pradėti žaidimą</button>
     </div>
+
+    <div class="divider"></div>
     <button class="btn ghost small" id="btnRulesHome">📖 Taisyklės</button>
   </div>
 </section>
@@ -3059,13 +3067,19 @@
     if (rc) joinOnlineRoom(rc);
   });
 
+  let openHomeMode = null;
+  function selectHomeMode(mode){
+    openHomeMode = (openHomeMode === mode) ? null : mode;
+    $('panelOnline').style.display = openHomeMode === 'online' ? 'flex' : 'none';
+    $('panelBots').style.display = openHomeMode === 'bots' ? 'flex' : 'none';
+    $('btnModeOnline').className = openHomeMode === 'online' ? 'btn' : 'btn ghost';
+    $('btnModeBots').className = openHomeMode === 'bots' ? 'btn' : 'btn ghost';
+  }
+  $('btnModeOnline').addEventListener('click', () => selectHomeMode('online'));
+  $('btnModeBots').addEventListener('click', () => selectHomeMode('bots'));
+
   $('btnSolo').addEventListener('click', startSolo);
   $('btnHost').addEventListener('click', createOnlineRoom);
-  $('btnShowJoin').addEventListener('click', () => {
-    const box = $('joinInline');
-    box.style.display = box.style.display === 'none' ? 'flex' : 'none';
-    if (box.style.display === 'flex') $('joinCode').focus();
-  });
   $('btnJoin').addEventListener('click', () => joinOnlineRoom());
   $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnlineRoom(); });
 
@@ -3237,11 +3251,11 @@
     }
   });
 
-  // Auto-open join input if ?room=XXXX is in URL
+  // Auto-open multiplayer panel if ?room=XXXX is in URL
   const params = new URLSearchParams(location.search);
   const roomParam = (params.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   if (roomParam.length === 4){
-    $('joinInline').style.display = 'flex';
+    selectHomeMode('online');
     $('joinCode').value = roomParam;
     $('btnJoin').classList.add('joinhl');
     $('joinHint').textContent = `Rastas pakvietimas į kambarį ${roomParam}! Paspausk „Prisijungti“.`;
