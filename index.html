@@ -1380,7 +1380,8 @@
           state.eventSeq = (state.eventSeq || 0) + 1;
           state.lastAnim = {
             seq: state.eventSeq, type: 'TRANSFER', actor: playerId, card: action.card, slot: state.table.length - 1,
-            roast: pickTransferRoast(), victimName: state.players[newDef].name
+            roast: state.table.length >= 4 ? pickTransferRoast() : null,
+            victimName: state.players[newDef].name
           };
           state.statusText = `${p.name} permetė puolimą žaidėjui ${state.players[newDef].name}!`;
           this._markImmediateOuts(state);
@@ -1443,7 +1444,8 @@
       state.eventSeq = (state.eventSeq || 0) + 1;
       state.lastAnim = {
         seq: state.eventSeq, type: 'TAKE', actor: state.defender, takenCount,
-        roast: pickTakeRoast(), victimName: def.name
+        roast: takenCount >= 5 ? pickTakeRoast() : null,
+        victimName: def.name
       };
       state.statusText = `${def.name} paėmė kortas!`;
       this._finishBout(state, 'take');
