@@ -1828,15 +1828,17 @@
     } catch(_){}
   }
 
-  async function loadGlobalLeaderboard(containerEl){
-    containerEl.innerHTML = '<div class="hint">Kraunamas visų laikų TOP…</div>';
+  async function loadGlobalLeaderboard(containerEl, period='all'){
+    const isToday = period === 'today';
+    containerEl.innerHTML = `<div class="hint">${isToday ? 'Kraunama šiandienos statistika…' : 'Kraunamas visų laikų TOP…'}</div>`;
     try {
-      const resp = await fetch(API_BASE + '/api/leaderboard');
+      const url = API_BASE + (isToday ? '/api/leaderboard?period=today' : '/api/leaderboard');
+      const resp = await fetch(url);
       const data = await resp.json();
       if (!resp.ok || !data.ok) throw new Error('bad');
       containerEl.innerHTML = '';
       if (!data.players || data.players.length === 0){
-        containerEl.innerHTML = '<div class="hint">Dar nėra įrašytų partijų. Prisijunk ir sužaisk pirmą!</div>';
+        containerEl.innerHTML = `<div class="hint">${isToday ? 'Šiandien dar nesužaista nė viena partija. Prisijunk ir sužaisk!' : 'Dar nėra įrašytų partijų. Prisijunk ir sužaisk pirmą!'}</div>`;
         return;
       }
       data.players.forEach((p, idx) => {
@@ -1847,18 +1849,24 @@
         div.style.flexDirection = 'column';
         div.style.alignItems = 'stretch';
         div.style.gap = '3px';
+        const subRow = isToday
+          ? `<div style="font-size:11px;color:#9fc4b0;display:flex;justify-content:space-between;"><span>Partijų šiandien: ${p.games}</span><span>${data.day || ''}</span></div>`
+          : `<div style="font-size:11px;color:#9fc4b0;display:flex;justify-content:space-between;"><span>Partijų: ${p.games}</span><span>Online: ${p.onlineWins}W/${p.onlineDurnius}D • AI: ${p.aiWins}W/${p.aiDurnius}D</span></div>`;
         div.innerHTML =
           `<div style="display:flex;justify-content:space-between;align-items:center;">` +
             `<span style="font-weight:800;">${medal} ${escapeHtml(p.name)}</span>` +
             `<span class="tag live">🏆 ${p.wins} • 🤡 ${p.durnius} • ${pct}%</span>` +
-          `</div>` +
-          `<div style="font-size:11px;color:#9fc4b0;display:flex;justify-content:space-between;">` +
-            `<span>Partijų: ${p.games}</span>` +
-            `<span>Online: ${p.onlineWins}W/${p.onlineDurnius}D • AI: ${p.aiWins}W/${p.aiDurnius}D</span>` +
-          `</div>`;
+          `</div>` + subRow;
         containerEl.appendChild(div);
       });
     } catch(_){
+      if (isToday){
+        const localScores = (app.viewState && app.viewState.sessionScores) || getSessionScoreList();
+        if (localScores.length > 0){
+          renderScoreList(containerEl, localScores);
+          return;
+        }
+      }
       containerEl.innerHTML = '<div class="hint err">Nepavyko pasiekti statistikos serverio (patikrink, ar įjungtas PC).</div>';
     }
   }
@@ -2993,7 +3001,9 @@
 
     renderScoreList($('goSessionScores'), vs.sessionScores || getSessionScoreList());
     updateRematchUI(vs);
-    reportGameResultToServer(vs);
+    reportGameResultToServer(vs).then(() => {
+      if (app.auth) loadGlobalLeaderboard($('goSessionScores'), 'today');
+    });
     $('ovGameOver').classList.add('active');
   }
 
@@ -3033,17 +3043,11 @@
 
   function openScoreModal(defaultTab='session'){
     $('scoreTab').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === defaultTab));
-    if (defaultTab === 'global'){
-      loadGlobalLeaderboard($('scoreList'));
-    } else {
-      const scores = (app.viewState && app.viewState.sessionScores) || getSessionScoreList();
-      renderScoreList($('scoreList'), scores);
-    }
+    loadGlobalLeaderboard($('scoreList'), defaultTab === 'global' ? 'all' : 'today');
     $('ovScore').classList.add('active');
   }
   bindSeg('scoreTab', val => {
-    if (val === 'global') loadGlobalLeaderboard($('scoreList'));
-    else renderScoreList($('scoreList'), (app.viewState && app.viewState.sessionScores) || getSessionScoreList());
+    loadGlobalLeaderboard($('scoreList'), val === 'global' ? 'all' : 'today');
   });
   $('btnGlobalTop').addEventListener('click', () => openScoreModal('global'));
   $('btnScore').addEventListener('click', () => openScoreModal('session'));
