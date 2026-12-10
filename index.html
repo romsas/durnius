@@ -13,7 +13,8 @@
     --felt1:#0c4532; --felt2:#052218;
     --gold:#d4af37; --gold-bright:#ffd769; --gold-dim:#a8892b;
     --red:#d92d20; --dark:#1e293b;
-    --card-w:clamp(50px, 14.5vw, 72px);
+    --card-scale:1;
+    --card-w:calc(clamp(50px, 14.5vw, 72px) * var(--card-scale));
     --card-h:calc(var(--card-w) * 1.44);
     --safe-top:env(safe-area-inset-top, 0px);
     --safe-bot:env(safe-area-inset-bottom, 0px);
@@ -357,8 +358,23 @@
   .joinhl{animation:joinGlow 1.2s infinite;}
   @keyframes joinGlow{0%,100%{box-shadow:0 0 0 0 rgba(212,175,55,0);}50%{box-shadow:0 0 0 4px rgba(212,175,55,.65);}}
 
+  #sizeBar{
+    display:none; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center;
+    background:rgba(0,0,0,.62); border:1px solid rgba(212,175,55,.45); border-radius:12px;
+    padding:8px 10px; margin-bottom:4px; flex-shrink:0;
+  }
+  #sizeBar.open{display:flex;}
+  #sizeBar input[type=range]{flex:1;min-width:110px;accent-color:var(--gold);}
+  #sizeBar .sz-val{font-size:12px;font-weight:800;color:var(--gold-bright);min-width:38px;text-align:right;}
+  #sizeBar .sz-presets{display:flex;gap:5px;width:100%;}
+  #sizeBar .sz-presets button{
+    flex:1;padding:6px 4px;border-radius:8px;border:1px solid rgba(212,175,55,.38);
+    background:rgba(255,255,255,.06);color:#cfe3d6;font-size:12px;font-weight:800;
+  }
+  #sizeBar .sz-presets button.on{background:var(--gold);color:#241c04;border-color:var(--gold);}
+
   @media (min-width:700px){
-    :root{--card-w:74px;}
+    :root{--card-w:calc(74px * var(--card-scale));}
     .panel{max-width:460px;}
   }
 </style>
@@ -465,8 +481,21 @@
     <span class="pill" id="pillMode">—</span>
     <span class="pill" id="pillRoom" style="display:none;">—</span>
     <span class="spacer"></span>
+    <button class="iconbtn" id="btnCardSize" title="Kortų dydis">🔍</button>
     <button class="iconbtn" id="btnSound" title="Garsas">🔊</button>
     <button class="iconbtn" id="btnRules" title="Taisyklės">📖</button>
+  </div>
+
+  <div id="sizeBar">
+    <span style="font-size:12px;color:#bcd8c9;font-weight:700;">Kortų dydis:</span>
+    <input type="range" id="rngCardSize" min="80" max="145" step="5" value="100">
+    <span class="sz-val" id="lblCardSize">100%</span>
+    <div class="sz-presets" id="szPresets">
+      <button data-v="85">S</button>
+      <button data-v="100" class="on">M</button>
+      <button data-v="120">L</button>
+      <button data-v="140">XL</button>
+    </div>
   </div>
 
   <div id="opponents"></div>
@@ -2053,13 +2082,15 @@
     const myHand = (me && me.hand) || [];
 
     const vw = Math.min(window.innerWidth - 24, 520);
-    const cardW = Math.min(Math.max(window.innerWidth * 0.145, 50), 74);
+    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-scale')) || 1;
+    const baseW = window.innerWidth >= 700 ? 74 : Math.min(Math.max(window.innerWidth * 0.145, 50), 72);
+    const cardW = baseW * scale;
     let overlap = 6;
     if (myHand.length > 1){
       const needed = myHand.length * cardW + (myHand.length - 1) * 6;
       if (needed > vw){
         overlap = Math.floor((vw - myHand.length * cardW) / (myHand.length - 1));
-        overlap = Math.max(overlap, -Math.floor(cardW * 0.62));
+        overlap = Math.max(overlap, -Math.floor(cardW * 0.68));
       }
     }
     handEl.style.setProperty('--overlap', overlap + 'px');
@@ -2212,6 +2243,31 @@
     SFX.muted = !SFX.muted;
     $('btnSound').textContent = SFX.muted ? '🔇' : '🔊';
   });
+
+  // Per-player individual card size control (saved locally on each device)
+  function applyCardScale(pct){
+    const clamped = Math.max(80, Math.min(145, parseInt(pct, 10) || 100));
+    document.documentElement.style.setProperty('--card-scale', (clamped / 100).toFixed(2));
+    $('rngCardSize').value = clamped;
+    $('lblCardSize').textContent = clamped + '%';
+    $('szPresets').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('on', parseInt(b.dataset.v, 10) === clamped);
+    });
+    try { localStorage.setItem('durnius_card_scale', String(clamped)); } catch(_){}
+    if (app.viewState) renderGame(app.viewState);
+  }
+
+  $('btnCardSize').addEventListener('click', () => {
+    $('sizeBar').classList.toggle('open');
+  });
+  $('rngCardSize').addEventListener('input', e => applyCardScale(e.target.value));
+  $('szPresets').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => applyCardScale(b.dataset.v));
+  });
+  try {
+    const savedScale = localStorage.getItem('durnius_card_scale');
+    if (savedScale) applyCardScale(savedScale);
+  } catch(_){}
 
   $('btnRulesHome').addEventListener('click', () => $('ovRules').classList.add('active'));
   $('btnRules').addEventListener('click', () => $('ovRules').classList.add('active'));
