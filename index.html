@@ -484,7 +484,7 @@
         <input type="password" id="playerPin" maxlength="20" placeholder="Kodas (3+)" style="flex:1;padding:11px 10px;border-radius:10px;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.38);color:#fff;font-size:15px;text-align:center;outline:none;">
       </div>
       <button class="btn ghost small" id="btnAuth">🔐 Prisijungti / Sukurti paskyrą</button>
-      <div class="hint" id="authHint">Įvesk vardą ir 3+ simbolių kodą, kad kauptum bendrą statistiką.</div>
+      <div class="hint" id="authHint">Privaloma prisijungti arba susikurti paskyrą (vardas + 3+ simbolių kodas).</div>
     </div>
     <div id="authLoggedIn" style="display:none;flex-direction:column;gap:6px;">
       <div class="seat" style="border:1px solid rgba(134,239,172,.4);background:rgba(20,83,45,.32);">
@@ -1740,19 +1740,18 @@
   }
 
   function requireMyName(){
-    const name = getMyName();
-    if (!name){
-      const inp = $('playerName');
-      $('authHint').textContent = 'Pirmiausia įvesk savo vardą!';
-      $('authHint').className = 'hint err';
-      toast('Pirmiausia įvesk savo vardą!');
-      try {
-        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        inp.focus();
-      } catch(_){}
-      return null;
-    }
-    return name;
+    if (app.auth && app.auth.name) return app.auth.name;
+    const nameInp = $('playerName');
+    const pinInp = $('playerPin');
+    $('authHint').textContent = 'Pirmiausia prisijunk arba susikurk paskyrą (vardas + kodas)!';
+    $('authHint').className = 'hint err';
+    toast('Pirmiausia prisijunk arba susikurk paskyrą!');
+    try {
+      const target = (nameInp.value || '').trim().length >= 2 ? pinInp : nameInp;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.focus();
+    } catch(_){}
+    return null;
   }
 
   /* --- Local PC Accounts & Global Leaderboard API --- */
@@ -1805,7 +1804,7 @@
       if (!silent) toast(data.created ? `Paskyra „${data.player.name}“ sukurta!` : `Sveikas sugrįžęs, ${data.player.name}!`);
     } catch(_){
       if (!silent){
-        $('authHint').textContent = 'Statistikos serveris šiuo metu nepasiekiamas (gal PC išjungtas). Žaisti gali kaip svečias!';
+        $('authHint').textContent = 'Statistikos serveris šiuo metu nepasiekiamas (gal PC išjungtas). Bandyk vėliau.';
         $('authHint').className = 'hint err';
       }
     }
@@ -1888,11 +1887,14 @@
 
   function cleanupNetwork(){
     clearTimeout(app.aiTimer);
+    clearTimeout(app.reconnectTimer);
+    app.reconnectTimer = null;
+    app.reconnectAttempts = 0;
+    app.roomCode = null;
     if (app.hostConn){ try { app.hostConn.close(); } catch(_){} app.hostConn = null; }
     for (const entry of app.guestConns.values()){ try { entry.conn.close(); } catch(_){} }
     app.guestConns.clear();
     if (app.peer){ try { app.peer.destroy(); } catch(_){} app.peer = null; }
-    app.roomCode = null;
     app.lobbyPlayers = [];
   }
 
@@ -1952,20 +1954,43 @@
     const peer = new Peer(PEER_PREFIX + code, PEER_CONFIG);
     app.peer = peer;
 
+    function scheduleHostReconnect(){
+      if (app.role !== 'host' || app.peer !== peer || peer.destroyed) return;
+      clearTimeout(app.reconnectTimer);
+      app.reconnectAttempts = (app.reconnectAttempts || 0) + 1;
+      const delay = Math.min(5000, 1200 + app.reconnectAttempts * 800);
+      $('hostNetDot').className = 'dot warn';
+      $('hostNetTxt').textContent = 'Jungiamasi…';
+      $('hostHint').textContent = 'Ryšys nutrūko – jungiamasi iš naujo…';
+      $('hostHint').className = 'hint';
+      app.reconnectTimer = setTimeout(() => {
+        if (app.role !== 'host' || app.peer !== peer || peer.destroyed) return;
+        try { peer.reconnect(); } catch(_){}
+      }, delay);
+    }
+
     peer.on('open', () => {
+      clearTimeout(app.reconnectTimer);
+      app.reconnectAttempts = 0;
       $('hostNetDot').className = 'dot on';
       $('hostNetTxt').textContent = 'Online';
       $('hostHint').textContent = 'Kambarys paruoštas! Nusiųsk kodą arba nuorodą draugams.';
       $('hostHint').className = 'hint ok';
     });
 
+    peer.on('disconnected', () => {
+      scheduleHostReconnect();
+    });
+
     peer.on('error', err => {
-      $('hostNetDot').className = 'dot err';
-      $('hostNetTxt').textContent = 'Klaida';
       if (err.type === 'unavailable-id'){
         toast('Kodas užimtas, generuojamas naujas…');
         setTimeout(createOnlineRoom, 400);
+      } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(err.type)){
+        scheduleHostReconnect();
       } else {
+        $('hostNetDot').className = 'dot err';
+        $('hostNetTxt').textContent = 'Klaida';
         $('hostHint').textContent = 'Ryšio klaida: ' + (err.message || err.type);
         $('hostHint').className = 'hint err';
       }
@@ -2178,7 +2203,7 @@
   }
 
   /* --- Guest Join Online Room --- */
-  function joinOnlineRoom(rawCode){
+  function joinOnlineRoom(rawCode, isAutoRetry=false){
     const myName = requireMyName();
     if (!myName) return;
     const code = (rawCode || $('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -2192,9 +2217,11 @@
       return;
     }
 
+    const prevAttempts = isAutoRetry ? (app.reconnectAttempts || 0) : 0;
     cleanupNetwork();
     app.role = 'guest';
     app.roomCode = code;
+    app.reconnectAttempts = prevAttempts;
     $('joinHint').textContent = `Jungiamasi prie kambario ${code}…`;
     $('joinHint').className = 'hint';
 
@@ -2202,41 +2229,63 @@
     app.peer = peer;
 
     peer.on('open', () => {
+      if (app.peer !== peer) return;
       const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
       app.hostConn = conn;
 
       const timeout = setTimeout(() => {
-        if (!conn.open){
+        if (!conn.open && app.peer === peer){
+          if (isAutoRetry && app.reconnectAttempts < 5){
+            app.reconnectAttempts++;
+            app.reconnectTimer = setTimeout(() => joinOnlineRoom(code, true), 2000);
+            return;
+          }
           $('joinHint').textContent = `Nepavyko rasti kambario „${code}“. Patikrink kodą.`;
           $('joinHint').className = 'hint err';
           cleanupNetwork();
+          showScreen('home');
+          $('reconnectTxt').textContent = `Grįžti į kambarį ${code}?`;
+          $('reconnectBar').style.display = 'flex';
+          $('reconnectBar').dataset.room = code;
         }
       }, 9000);
 
       conn.on('open', () => {
         clearTimeout(timeout);
+        clearTimeout(app.reconnectTimer);
+        app.reconnectAttempts = 0;
         try { sessionStorage.setItem('durnius_last_room', code); } catch(_){}
         $('reconnectBar').style.display = 'none';
-        conn.send({ type: 'HELLO', name: getMyName(), clientId: getClientId() });
+        conn.send({ type: 'HELLO', name: myName, clientId: getClientId() });
         $('guestCodeLbl').textContent = code;
         $('guestNetDot').className = 'dot on';
         $('guestNetTxt').textContent = 'Prisijungta';
-        showScreen('guest');
+        if (app.screen !== 'game') showScreen('guest');
       });
 
       conn.on('data', msg => handleGuestIncoming(msg));
 
       conn.on('close', () => {
+        clearTimeout(timeout);
         const prevRoom = app.roomCode;
+        if (!prevRoom || app.role !== 'guest') return;
+        if ((app.reconnectAttempts || 0) < 5){
+          app.reconnectAttempts = (app.reconnectAttempts || 0) + 1;
+          $('guestNetDot').className = 'dot warn';
+          $('guestNetTxt').textContent = 'Jungiamasi…';
+          toast(`Ryšys nutrūko – jungiamasi iš naujo (${app.reconnectAttempts}/5)…`);
+          app.reconnectTimer = setTimeout(() => {
+            if (app.role === 'guest' && app.roomCode === prevRoom) joinOnlineRoom(prevRoom, true);
+          }, 2000);
+          return;
+        }
         toast('Ryšys nutrūko – gali grįžti į tą pačią vietą!');
         cleanupNetwork();
         $('ovGameOver').classList.remove('active');
         showScreen('home');
-        if (prevRoom){
-          $('reconnectTxt').textContent = `Grįžti į kambarį ${prevRoom}?`;
-          $('reconnectBar').style.display = 'flex';
-          $('reconnectBar').dataset.room = prevRoom;
-        }
+        $('reconnectTxt').textContent = `Grįžti į kambarį ${prevRoom}?`;
+        $('reconnectBar').style.display = 'flex';
+        $('reconnectBar').dataset.room = prevRoom;
       });
 
       conn.on('error', () => {
@@ -3250,6 +3299,22 @@
       $('netTxt').textContent = 'Tik offline AI';
     }
   });
+
+  function tryAutoReconnectNow(){
+    if (app.role === 'host' && app.peer && !app.peer.destroyed && app.peer.disconnected){
+      clearTimeout(app.reconnectTimer);
+      $('hostNetDot').className = 'dot warn';
+      $('hostNetTxt').textContent = 'Jungiamasi…';
+      try { app.peer.reconnect(); } catch(_){}
+    } else if (app.role === 'guest' && app.roomCode && (!app.hostConn || !app.hostConn.open)){
+      clearTimeout(app.reconnectTimer);
+      joinOnlineRoom(app.roomCode, true);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tryAutoReconnectNow();
+  });
+  window.addEventListener('online', tryAutoReconnectNow);
 
   // Auto-open multiplayer panel if ?room=XXXX is in URL
   const params = new URLSearchParams(location.search);
