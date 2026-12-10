@@ -141,28 +141,53 @@
 
   /* ===== Opponents ===== */
   #opponents{
-    display:flex;justify-content:center;gap:8px;padding:2px 0 4px;flex-shrink:0;
+    display:flex;justify-content:center;gap:8px;padding:3px 0 6px;flex-shrink:0;width:100%;
   }
   .opp{
-    display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;max-width:110px;
-    padding:5px 8px;border-radius:12px;background:rgba(0,0,0,.28);
-    border:1.5px solid rgba(255,255,255,.08);transition:all .2s;
+    flex:1 1 0; min-width:104px; max-width:176px;
+    display:flex;flex-direction:column;align-items:center;gap:5px;
+    padding:7px 10px 8px;border-radius:14px;background:rgba(0,0,0,.32);
+    border:1.5px solid rgba(255,255,255,.1);transition:all .2s;
   }
-  .opp.attacker{border-color:#f87171;box-shadow:0 0 12px rgba(248,113,113,.25);}
-  .opp.defender{border-color:var(--gold-bright);box-shadow:0 0 12px rgba(255,215,105,.25);}
-  .opp.out{opacity:.42;}
+  .opp.attacker{border-color:#f87171;box-shadow:0 0 14px rgba(248,113,113,.3);background:rgba(127,29,29,.22);}
+  .opp.defender{border-color:var(--gold-bright);box-shadow:0 0 14px rgba(255,215,105,.28);background:rgba(120,83,10,.22);}
+  .opp.out{opacity:.45;}
+  .opp-head{display:flex;align-items:center;gap:7px;width:100%;justify-content:center;}
   .opp .avatar{
-    width:32px;height:32px;border-radius:50%;background:linear-gradient(180deg,#155c42,#0a3325);
-    border:1.5px solid rgba(212,175,55,.55);display:flex;align-items:center;justify-content:center;
-    font-size:15px;
+    width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#155c42,#0a3325);
+    border:1.5px solid rgba(212,175,55,.65);display:flex;align-items:center;justify-content:center;
+    font-size:17px;flex-shrink:0;
   }
-  .opp .oname{font-size:11.5px;font-weight:700;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .opp .ocount{
-    font-size:11px;background:rgba(0,0,0,.5);border-radius:999px;padding:1px 8px;color:var(--gold-bright);font-weight:800;
-  }
-  .opp .orole{font-size:10px;font-weight:800;letter-spacing:.4px;min-height:13px;}
+  .opp-meta{display:flex;flex-direction:column;align-items:flex-start;min-width:0;}
+  .opp .oname{font-size:12.5px;font-weight:800;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1f5f9;}
+  .opp .orole{font-size:10.5px;font-weight:800;letter-spacing:.3px;min-height:13px;color:#9fc4b0;}
   .opp.attacker .orole{color:#fca5a5;}
   .opp.defender .orole{color:var(--gold-bright);}
+  .opp-cards-wrap{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    height:34px;min-width:74px;padding:0 10px;
+  }
+  .opp-fan{
+    display:flex;align-items:flex-end;justify-content:center;height:30px;
+  }
+  .mini-card{
+    width:20px;height:29px;border-radius:4px;flex-shrink:0;
+    background:
+      repeating-linear-gradient(45deg, rgba(212,175,55,.22) 0 3px, transparent 3px 6px),
+      linear-gradient(160deg,#175c43,#0a3325);
+    border:1.5px solid var(--gold-dim);
+    box-shadow:0 2px 4px rgba(0,0,0,.55);
+    margin-left:-10px;
+    transform-origin:bottom center;
+  }
+  .mini-card:first-child{margin-left:0;}
+  .opp-badge{
+    position:absolute;right:0;bottom:-2px;z-index:10;
+    min-width:22px;height:22px;padding:0 6px;border-radius:999px;
+    background:linear-gradient(180deg,#ffd769,#c39a25);color:#1f1703;
+    font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.65);border:1.5px solid #06241a;
+  }
 
   /* ===== Table ===== */
   #tableArea{
@@ -2359,14 +2384,34 @@
       const pl = vs.players[(vs.viewerId + i) % n];
       const div = document.createElement('div');
       const roleCls = pl.out ? 'out' : (pl.id === vs.attacker ? 'attacker' : (pl.id === vs.defender ? 'defender' : ''));
-      const roleTxt = pl.out ? 'Laimėjo ✓' : (pl.id === vs.attacker ? '⚔️ Puola' : (pl.id === vs.defender ? '🛡️ Ginasi' : ''));
+      const roleTxt = pl.out ? '🏆 Laimėjo' : (pl.id === vs.attacker ? '⚔️ Puola' : (pl.id === vs.defender ? '🛡️ Ginasi' : 'Laukia'));
       div.className = `opp ${roleCls}`;
       div.dataset.seat = pl.id;
+
+      // Mini fanned card backs (up to 10 visible) + exact golden count badge
+      const visCount = Math.min(pl.cardCount, 10);
+      const mid = (visCount - 1) / 2;
+      let fanHtml = '';
+      for (let c = 0; c < visCount; c++){
+        const norm = visCount > 1 ? (c - mid) / Math.max(1, mid) : 0;
+        const rot = (norm * 18).toFixed(1);
+        const y = (norm * norm * 3.5).toFixed(1);
+        const ml = c === 0 ? 0 : (visCount > 7 ? -13 : -10);
+        fanHtml += `<div class="mini-card" style="margin-left:${ml}px;transform:translateY(${y}px) rotate(${rot}deg);"></div>`;
+      }
+
       div.innerHTML =
-        `<div class="avatar">${pl.isAI ? '🤖' : '👤'}</div>` +
-        `<div class="oname">${escapeHtml(pl.name)}</div>` +
-        `<div class="ocount">🃏 ${pl.cardCount}</div>` +
-        `<div class="orole">${roleTxt}</div>`;
+        `<div class="opp-head">` +
+          `<div class="avatar">${pl.isAI ? '🤖' : '👤'}</div>` +
+          `<div class="opp-meta">` +
+            `<div class="oname">${escapeHtml(pl.name)}</div>` +
+            `<div class="orole">${roleTxt}</div>` +
+          `</div>` +
+        `</div>` +
+        `<div class="opp-cards-wrap">` +
+          `<div class="opp-fan">${fanHtml}</div>` +
+          `<div class="opp-badge">${pl.cardCount}</div>` +
+        `</div>`;
       oppEl.appendChild(div);
     }
 
