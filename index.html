@@ -170,11 +170,12 @@
     display:flex;align-items:center;justify-content:center;gap:18px;width:100%;flex-shrink:0;
   }
   .deck-wrap{
+    --card-w:48px; --card-h:69px;
     position:relative;display:flex;align-items:center;justify-content:center;
-    width:calc(var(--card-w) * 1.45);height:calc(var(--card-h) * 0.92);
+    width:88px;height:66px;
   }
   .deck-wrap .trump-under{
-    position:absolute;left:52%;top:50%;transform:translate(-50%,-50%) rotate(90deg) scale(.86);
+    position:absolute;left:56%;top:50%;transform:translate(-50%,-50%) rotate(90deg) scale(.86);
     z-index:1;
   }
   .deck-wrap .deck-top{
@@ -192,8 +193,10 @@
     padding:2px 8px;border:1px solid var(--gold-dim);
   }
   #tableCards{
-    flex:1;display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;align-items:center;
-    align-content:center;width:100%;max-width:520px;padding:4px 8px;min-height:calc(var(--card-h) + 18px);
+    --card-w:calc(clamp(46px, 13vw, 66px) * var(--table-scale, 1));
+    --card-h:calc(var(--card-w) * 1.44);
+    flex:1;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;align-items:center;
+    align-content:center;width:100%;max-width:520px;padding:6px 8px;min-height:0;overflow-y:auto;
   }
   .table-empty{
     font-size:13px;color:rgba(207,227,214,.45);border:1.5px dashed rgba(212,175,55,.22);
@@ -2081,7 +2084,7 @@
     const me = vs.players[vs.viewerId];
     const myHand = (me && me.hand) || [];
 
-    const vw = Math.min(window.innerWidth - 24, 520);
+    const vw = Math.min(window.innerWidth - 32, 520);
     const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-scale')) || 1;
     const baseW = window.innerWidth >= 700 ? 74 : Math.min(Math.max(window.innerWidth * 0.145, 50), 72);
     const cardW = baseW * scale;
@@ -2090,7 +2093,7 @@
       const needed = myHand.length * cardW + (myHand.length - 1) * 6;
       if (needed > vw){
         overlap = Math.floor((vw - myHand.length * cardW) / (myHand.length - 1));
-        overlap = Math.max(overlap, -Math.floor(cardW * 0.68));
+        overlap = Math.max(overlap, -Math.floor(cardW * 0.84));
       }
     }
     handEl.style.setProperty('--overlap', overlap + 'px');
@@ -2247,7 +2250,10 @@
   // Per-player individual card size control (saved locally on each device)
   function applyCardScale(pct){
     const clamped = Math.max(80, Math.min(145, parseInt(pct, 10) || 100));
-    document.documentElement.style.setProperty('--card-scale', (clamped / 100).toFixed(2));
+    const handScale = clamped / 100;
+    const tableScale = 1 + (handScale - 1) * 0.6;
+    document.documentElement.style.setProperty('--card-scale', handScale.toFixed(2));
+    document.documentElement.style.setProperty('--table-scale', tableScale.toFixed(2));
     $('rngCardSize').value = clamped;
     $('lblCardSize').textContent = clamped + '%';
     $('szPresets').querySelectorAll('button').forEach(b => {
@@ -2256,6 +2262,7 @@
     try { localStorage.setItem('durnius_card_scale', String(clamped)); } catch(_){}
     if (app.viewState) renderGame(app.viewState);
   }
+  window.addEventListener('resize', () => { if (app.viewState) renderGame(app.viewState); });
 
   $('btnCardSize').addEventListener('click', () => {
     $('sizeBar').classList.toggle('open');
