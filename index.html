@@ -2739,7 +2739,7 @@
     } else {
       title.textContent = '🏆 Laimėjai!';
       title.className = 'result-title win';
-      desc.innerHTML = `Šįkart Durnius yra <b>${escapeHtml(vs.players[vs.loser].name)}</b>!<div class="joke-box" style="margin-top:8px;">„${escapeHtml(joke)}“</div>`;
+      desc.innerHTML = `Šįkart Durnius yra <b>${escapeHtml(vs.players[vs.loser].name)}</b>!`;
       SFX.play('win');
       spawnConfetti();
     }
