@@ -688,6 +688,7 @@
     <div class="seatlist" id="goRankings"></div>
     <div class="label" style="margin-top:4px;">🏆 Vakaro statistika</div>
     <div class="seatlist" id="goSessionScores"></div>
+    <div class="hint" id="goRematchStatus" style="display:none;color:var(--gold-bright);font-weight:700;"></div>
     <button class="btn" id="btnRematch">🔄 Žaisti dar kartą</button>
     <button class="btn ghost small" id="btnGoMenu">🏠 Grįžti į meniu</button>
   </div>
@@ -1298,6 +1299,7 @@
         lastAnim: state.lastAnim || null,
         turnDeadline: state.turnDeadline || 0,
         sessionScores: state.sessionScores || [],
+        rematchReadySeats: state.rematchReadySeats || [],
         viewerId,
         moves,
         players: state.players.map(p => ({
@@ -1559,6 +1561,7 @@
     lobbyPlayers: [],      // [{ name, isHost, peerId, clientId }]
     sessionScores: {},     // clientId -> { name, wins, durnius, games }
     scoreRecordedForGame: false,
+    rematchReady: new Set(),
     turnTimerSec: 0,
     turnTimerInterval: null,
     gameState: null,       // authoritative state (solo or host)
@@ -1857,6 +1860,13 @@
       return;
     }
 
+    if (msg.type === 'REMATCH_READY' && app.gameState && app.gameState.phase === 'gameover'){
+      const entry = app.guestConns.get(conn.peer);
+      if (!entry || entry.seat < 0) return;
+      markRematchReady(entry.seat);
+      return;
+    }
+
     if (msg.type === 'ACTION' && app.gameState){
       const entry = app.guestConns.get(conn.peer);
       if (!entry || entry.seat < 0) return;
@@ -1978,6 +1988,7 @@
     app.selectedCard = null;
     app.gameOverShown = false;
     app.scoreRecordedForGame = false;
+    app.rematchReady.clear();
     app.gameState = DurniusEngine.newGame({ mode, deckSize, numPlayers: total, names, clientIds, aiFlags });
     app.gameState.sessionScores = getSessionScoreList();
     resetTurnDeadline();
@@ -2101,11 +2112,27 @@
     }
   }
 
+  function markRematchReady(seatId){
+    if (!app.gameState || app.gameState.phase !== 'gameover') return;
+    app.rematchReady.add(seatId);
+    const humanSeats = app.gameState.players.filter(p => !p.isAI).map(p => p.id);
+    app.gameState.rematchReadySeats = Array.from(app.rematchReady);
+    syncAndRender();
+    if (humanSeats.length > 0 && humanSeats.every(id => app.rematchReady.has(id))){
+      setTimeout(() => {
+        if (app.gameState && app.gameState.phase === 'gameover'){
+          startHostGame();
+        }
+      }, 350);
+    }
+  }
+
   /* --- Sync, Broadcast & AI Loop --- */
   function syncAndRender(){
     if (!app.gameState) return;
     if (app.gameState.phase === 'gameover') recordGameScore(app.gameState);
     app.gameState.sessionScores = getSessionScoreList();
+    app.gameState.rematchReadySeats = Array.from(app.rematchReady);
     app.viewState = DurniusEngine.getSanitizedState(app.gameState, app.mySeat);
     renderGame(app.viewState);
 
@@ -2721,16 +2748,60 @@
     updateTimerPill();
 
     // Game Over modal
-    if (vs.phase === 'gameover' && !app.gameOverShown){
-      app.gameOverShown = true;
-      showGameOver(vs);
+    if (vs.phase === 'gameover'){
+      if (!app.gameOverShown){
+        app.gameOverShown = true;
+        showGameOver(vs);
+      } else {
+        updateRematchUI(vs);
+      }
+    }
+  }
+
+  function updateRematchUI(vs){
+    const readySet = new Set(vs.rematchReadySeats || []);
+    const humans = vs.players.filter(p => !p.isAI);
+    const isOnline = app.role === 'host' || app.role === 'guest';
+    const statusEl = $('goRematchStatus');
+    const btn = $('btnRematch');
+
+    // Update rankings with live ✅ ready badges for online human players
+    const list = $('goRankings');
+    list.innerHTML = '';
+    const sorted = vs.players.slice().sort((a,b) => (a.finishOrder || 99) - (b.finishOrder || 99));
+    sorted.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'seat';
+      const badge = p.id === vs.loser ? '🤡 Durnius' : `🏆 #${p.finishOrder || 1}`;
+      const rdy = (isOnline && !p.isAI && readySet.has(p.id)) ? ' • ✅' : '';
+      div.innerHTML = `<span>${escapeHtml(p.name)}</span><span class="tag">${badge}${rdy}</span>`;
+      list.appendChild(div);
+    });
+
+    btn.style.display = 'block';
+    if (!isOnline || humans.length <= 1){
+      statusEl.style.display = 'none';
+      btn.disabled = false;
+      btn.textContent = '🔄 Žaisti dar kartą';
+      return;
+    }
+
+    const readyCount = humans.filter(p => readySet.has(p.id)).length;
+    const iAmReady = readySet.has(vs.viewerId);
+    statusEl.style.display = 'block';
+    statusEl.textContent = `Pasiruošę žaisti dar kartą: ${readyCount} / ${humans.length}`;
+    if (iAmReady){
+      btn.disabled = true;
+      btn.textContent = `✅ Laukiama kitų… (${readyCount}/${humans.length})`;
+    } else {
+      btn.disabled = false;
+      btn.textContent = '🔄 Žaisti dar kartą';
     }
   }
 
   function showGameOver(vs){
     const title = $('goTitle');
     const desc = $('goDesc');
-    const list = $('goRankings');
 
     const joke = vs.loserJoke || pickLoserJoke();
     if (vs.loser === null){
@@ -2752,18 +2823,8 @@
       spawnConfetti();
     }
 
-    list.innerHTML = '';
-    const sorted = vs.players.slice().sort((a,b) => (a.finishOrder || 99) - (b.finishOrder || 99));
-    sorted.forEach(p => {
-      const div = document.createElement('div');
-      div.className = 'seat';
-      const badge = p.id === vs.loser ? '🤡 Durnius' : `🏆 #${p.finishOrder || 1}`;
-      div.innerHTML = `<span>${escapeHtml(p.name)}</span><span class="tag">${badge}</span>`;
-      list.appendChild(div);
-    });
-
     renderScoreList($('goSessionScores'), vs.sessionScores || getSessionScoreList());
-    $('btnRematch').style.display = app.role === 'guest' ? 'none' : 'block';
+    updateRematchUI(vs);
     $('ovGameOver').classList.add('active');
   }
 
@@ -2922,9 +2983,18 @@
   $('ovRules').addEventListener('click', e => { if (e.target === $('ovRules')) $('ovRules').classList.remove('active'); });
 
   $('btnRematch').addEventListener('click', () => {
-    $('ovGameOver').classList.remove('active');
-    if (app.role === 'solo') startSolo();
-    else if (app.role === 'host') startHostGame();
+    if (app.role === 'solo'){
+      $('ovGameOver').classList.remove('active');
+      startSolo();
+    } else if (app.role === 'host'){
+      markRematchReady(app.mySeat);
+    } else if (app.role === 'guest'){
+      if (app.hostConn && app.hostConn.open){
+        app.hostConn.send({ type: 'REMATCH_READY' });
+        $('btnRematch').disabled = true;
+        $('btnRematch').textContent = '✅ Laukiama kitų…';
+      }
+    }
   });
 
   $('btnGoMenu').addEventListener('click', () => {
