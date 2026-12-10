@@ -17,7 +17,7 @@
     --gold:#d4af37; --gold-bright:#ffd769; --gold-dim:#a8892b;
     --red:#d92d20; --dark:#1e293b;
     --card-scale:1;
-    --card-w:calc(clamp(50px, 14.5vw, 72px) * var(--card-scale));
+    --card-w:clamp(50px, 14.5vw, 72px);
     --card-h:calc(var(--card-w) * 1.44);
     --safe-top:env(safe-area-inset-top, 0px);
     --safe-bot:env(safe-area-inset-bottom, 0px);
@@ -124,18 +124,18 @@
 
   /* ===== Top bar ===== */
   #topbar{
-    display:flex;align-items:center;gap:6px;padding-bottom:6px;flex-shrink:0;
+    display:flex;align-items:center;gap:4px;padding-bottom:6px;flex-shrink:0;width:100%;
   }
-  #topbar .title{font-weight:900;color:var(--gold);font-size:16px;letter-spacing:1px;}
+  #topbar .title{font-weight:900;color:var(--gold);font-size:14.5px;letter-spacing:.5px;white-space:nowrap;}
   .iconbtn{
-    width:36px;height:36px;border-radius:10px;border:1px solid rgba(212,175,55,.4);
-    background:rgba(0,0,0,.32);color:#e8e6da;font-size:16px;display:flex;align-items:center;justify-content:center;
+    width:32px;height:32px;border-radius:9px;border:1px solid rgba(212,175,55,.4);
+    background:rgba(0,0,0,.32);color:#e8e6da;font-size:14.5px;display:flex;align-items:center;justify-content:center;
     flex-shrink:0;
   }
-  .spacer{flex:1;}
+  .spacer{flex:1;min-width:2px;}
   .pill{
     background:rgba(0,0,0,.38);border:1px solid rgba(212,175,55,.35);border-radius:999px;
-    padding:4px 10px;font-size:12px;color:#cfe3d6;white-space:nowrap;
+    padding:3px 8px;font-size:11px;color:#cfe3d6;white-space:nowrap;
   }
   .pill b{color:var(--gold-bright);}
 
@@ -221,7 +221,7 @@
     padding:2px 8px;border:1px solid var(--gold-dim);
   }
   #tableCards{
-    --card-w:calc(clamp(46px, 13vw, 66px) * var(--table-scale, 1));
+    --card-w:clamp(46px, 13vw, 66px);
     --card-h:calc(var(--card-w) * 1.44);
     flex:1;display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;align-items:center;
     align-content:center;width:100%;max-width:520px;padding:8px 10px;min-height:0;overflow-y:auto;
@@ -352,6 +352,8 @@
     display:flex;justify-content:center;gap:8px;flex-wrap:wrap;min-height:44px;align-items:center;
   }
   #hand{
+    --card-w:calc(clamp(50px, 14.5vw, 72px) * var(--card-scale));
+    --card-h:calc(var(--card-w) * 1.44);
     display:flex;justify-content:center;align-items:flex-end;
     min-height:calc(var(--card-h) + 20px);padding:18px 8px 2px;
     overflow:visible;
@@ -457,7 +459,8 @@
   #sizeBar .sz-presets button.on{background:var(--gold);color:#241c04;border-color:var(--gold);}
 
   @media (min-width:700px){
-    :root{--card-w:calc(74px * var(--card-scale));}
+    :root{--card-w:74px;}
+    #hand{--card-w:calc(74px * var(--card-scale));}
     .panel{max-width:460px;}
   }
 </style>
@@ -713,106 +716,106 @@
   const BOT_NAMES = ['Jonas (AI)', 'Rūta (AI)', 'Tomas (AI)', 'Eglė (AI)'];
 
   const DURNIAUS_BAJERIAI = [
-    'Durniaus dar neišmokai – bet praktikos šiandien gavai.',
-    'Kortos tau šnabžda: „Grįžk, kai išmoksi žaisti.“',
-    'Tu ne pralaimėjai – tu tiesiog kantriai palaukei, kol kiti laimės.',
-    'Bent jau pralaimėjai gražiai.',
-    '„Man tiesiog nepakrito kortos“ – taip sako kiekvienas Durnius.',
-    'Šiandien tau nepasisekė. Rytoj – gal bent šešiukės kris.',
-    'Tavo strategija – laukti stebuklo. Stebuklas šįkart neatėjo.',
-    'Tu žaidei taip, lyg tai būtų šachmatai, o ne Durnius.',
-    'Atrodo, kad kortos bijojo ne tavęs, o tu jų.',
-    'Durnius – tai ne tik žaidimo pavadinimas. Šįkart tai tu.',
-    'Turėjai vieną šansą. Ir jį… gražiai paleidai.',
-    'Pergalė jau buvo ranka pasiekiama. Tik ne tavo ranka.',
-    'Kortos buvo geros… tik kažkodėl visos liko tavo rankose.',
-    'Pralaimėjai taip tvarkingai, kad net gėda.',
-    'Kortos laimėjo prieš tave. Gal dar vieną revanšui?',
-    'Gerai žaista! Pralaimėjai greitai ir beveik be skausmo.',
-    'Kitą kartą tikrai pasiseks! (Sakė visi po pirmo pralaimėjimo.)',
-    'Respektas už drąsą – žinant tavo kortas, kitas būtų pasidavęs anksčiau.',
-    'Prisimeni tą kartą, kai laimėjai? Nieko, kada nors vėl pasikartos.',
-    'Gerai, kad kortos nemoka juoktis – kitaip visas stalas lūžtų.',
-    'Nuostabu, kaip greitai surinkai visas kortas į ranką!',
-    'Na, bent jau dabar aišku, kodėl geriau nepirkti loterijos bilietų.',
-    'Kitą partiją tau leisime pradėti su papildomu kozeriu. Galbūt.',
-    'Gerai, kad žaidžiame draugiškai – už tokį žaidimą tektų statyti kavos.',
-    'Tu žaidei gerai. Tik per gerai kitiems.',
-    'Tu ne pralaimėjai – tu tiesiog surinkai didžiausią kortų kolekciją!',
-    'Buvo įdomu. Būtent todėl, kad tu pralaimėjai.',
-    'Kitą kartą tau leisime žaisti tik su koziriais. Gal tada pavyks.',
-    'Gerai, kad bent jau ne pokeris. Ten būtų skaudžiau.',
-    'Žaidei geriau nei praeitą kartą… bet vis tiek likai Durniumi.',
-    'Net iš čia matėsi, kurią akimirką supratai, kad viskas baigta.',
-    'Šis pralaimėjimas įeis į istoriją. Kaip įspėjimas kitiems.',
-    'Tavo koziriai krito nelygioje kovoje. Ir visai be reikalo.',
-    'Pralaimėjus Durnių bent jau nereikia maišyti kortų – tą daro kompiuteris.',
-    'Verkti negalima, bet atsidusti – galima.',
-    'Tavo pralaimėjimas buvo toks dramatiškas, kad net kaimynų šuo nutilo.',
-    'Tai ne pralaimėjimas – tai brangi gyvenimo patirtis.',
-    'Kortos tavęs nepaleido – taip stipriai tave pamilo.',
-    'Žaidei taip skubotai, lyg telefonas būtų ant 1 % baterijos.',
-    'Šiandien tu – Durnius. Rytoj – jau su patirtimi!',
-    'Tavo širdis lūžo, o ant stalo gulėjo tik liudytojai.',
-    'Šis žalias stalas dar ilgai prisimins šią partiją.',
-    'Net šešiukės ant stalo nuraudo iš gėdos.',
-    'Tavo pralaimėjimas buvo toks stiprus, kad net kava atšalo.',
-    'Tai ne pabaiga – tai tik naujos pralaimėjimų serijos pradžia.',
-    'Gyvenimas kaip kortos – šįkart tau iškrito ne ta rūšis.',
-    'Pralaimėjimas moko. Tu – jau beveik išmokai. Beveik.',
-    'Kiekvienas pralaimėjimas – pamoka. Tavo pamoka: saugok kozirius!',
-    'Durnius niekam nenuolaidžiauja – jis tik dalina pamokas.',
-    'Kovojai iki paskutinės kortos. Pralaimėjai, bet garbingai.',
-    'Sėkmė šiandien buvo tavo pusėje… tik kitoje stalo pusėje.',
-    'Kortos nemeluoja – šiandien karūna atiteko tau.',
-    'Pralaimėjimas – tai tiesiog pergalė, atidėta kitam kartui.',
-    'Ieškojai sėkmės, o radai pilną ranką kortų.',
-    'Durnius kaip veidrodis – parodo, kiek iš tikrųjų kainuoja tavo blefas.',
-    'Tavo pralaimėjimas buvo toks didelis, kad net Google ieško „kaip laimėti durnių“.',
-    'Jei pralaimėjimą būtų galima išmatuoti, tu ką tik pagerinai rekordą.',
-    'Tavo koziriai baigėsi greičiau nei mobilusis internetas.',
-    'Žaidei taip rimtai, lyg ant kortos būtų pastatytas visas namas.',
-    'Tavo pralaimėjimas – kaip memas: juokingas, bet skausmingas.',
-    'Kortos tiesiog nusprendė pasilikti pas tave ilgiau.',
-    'Atrodė, kad paskutiniame ėjime tiesiog pamiršai, kurioje pusėje kozeris.',
-    'Tavo strategija – kaip „kaip auginti bulves“ vadovas, tik be bulvių.',
-    'Tavo pralaimėjimas buvo toks garsus, kad kaimynai paklausė: „Viskas gerai?“',
-    'Tu žaidei kaip žmogus, kuris bando skaityti instrukciją… atbulai.',
-    'Kortos tau šiandien šypsojosi… ironiškai.',
-    'Tavo gynyba buvo kaip „Mission Impossible“ – tikrai neįmanoma.',
-    'Atmušei beveik viską… išskyrus tą vienintelę lemiamą kortą.',
-    'Tavo kortos kaip prastas Wi-Fi – atrodo geros, bet kai labiausiai reikia, dingsta.',
-    'Jei už tokį pralaimėjimą dalintų Oskarus – statulėlė jau tavo.',
-    'Durnius. Tiesiog Durnius.',
-    'Pralaimėjai. Taškas.',
-    'Visos kortos – tavo. Sveikinam su kolekcija!',
-    'Ne šį kartą.',
-    'Bandymas įskaitytas. Rezultatas – ne.',
-    'Kortos pasakė savo žodį.',
-    'Kortos buvo geros, tik rankos kažkur suklydo.',
-    'Kitą kartą bus geriau. Galbūt.',
-    'Durniaus titulas tau tinka kaip nulietas.',
-    'Klaida 404: koziriai nerasti.',
-    'Pergalė tavo – tik ne šį vakarą.',
-    'Šis raundas tavo… tik iš kitos pusės.',
-    'Gaila, kad Durniuje nėra mygtuko „Atšaukti ėjimą“.',
-    'Paskutinė korta pasiliko pas tave. Durnius!',
-    'Šįkart kortos buvo stipresnės už tave.',
-    'Patarimas: nemaišyk kortų taip, lyg maišytum košę.',
-    'Patarimas: žiūrėk, ką meti ant stalo, o ne pro langą.',
-    'Patarimas: Durnius nemokamas, bet pralaimėjimas – brangus.',
-    'Patarimas: kitą kartą nepamiršk, kuri rūšis yra kozeris.',
-    'Patarimas: kortos myli kantrybę. Tu – ne.',
-    'Patarimas: prieš žaisdamas perskaityk taisykles. Nebent taisyklės – tau per sudėtingos.',
-    'Patarimas: maišyk kortas, o ne planus.',
-    'Patarimas: Durnius – tai gyvenimo mokykla. Šįkart gavai dvejetą.',
-    'Patarimas: jei kortos neklauso, gal metas išbandyti šachmatus?',
-    'Patarimas: kai matai, kad neatsimuši – imk anksčiau, kol neprimetė pilno stalo.',
-    'Patarimas: Durnių laimi ne tas, kas turi geriausias kortas, o tas, kas geriausiai žaidžia. Tu – nei vieno, nei kito.',
-    'Patarimas: jei nežinai, ką daryti – daryk atvirkščiai. Bet tu ir taip darai atvirkščiai, tad vis tiek pralaimėsi.',
-    'Patarimas: jei pralaimi – nenusimink. Nustok žaisti.',
-    'Patarimas: kortos – tai galimybė. Tu – jos neišnaudojai.',
-    'Patarimas: kitą kartą… geriau net nežaisk.'
+    'Rimtai? Su tokiom kortom pralaimėti reikia atskiro talento.',
+    'Tavo taktika tokia gera, kad net botas iš tavęs juokiasi.',
+    'Ačiū už nemokamą pergalę – kitą kartą bent atsimerk.',
+    'Šešiukės rankoj, tuštuma galvoj – tikras Durnius.',
+    'Ar tu čia kortas žaidei, ar tiesiog mygtukus maigei atsitiktinai?',
+    'Tokį žaidimą reiktų uždrausti įstatymu.',
+    'Kortos nekaltos – tiesiog rankos ne iš tos vietos išaugo.',
+    'Tu čia rimtai taip sužaidei, ar katinas per ekraną perbėgo?',
+    'Net akla višta kartais grūdą randa, o tu – tik šešiukes.',
+    'Sveikinam! Oficialiai patvirtintas stalo Durnius.',
+    'Jei už kvailus ėjimus mokėtų algą, jau būtum milijonierius.',
+    'Kortas laikei taip, lyg pirmą kartą gyvenime jas matytum.',
+    'Tavo smegenys šiandien išėjo atostogų ir pamiršo pranešti.',
+    'Kitą kartą geriau tiesiog pasiduok pirmame ėjime – sutaupysi visiems laiko.',
+    'Net mano močiutė be akinių būtų tave sutriuškinusi per dvi minutes.',
+    'Pralaimėjai taip beviltiškai, kad net gaila buvo žiūrėti.',
+    'Tavo „strategija“ – paimti visas kortas ir tikėtis stebuklo. Nepavyko.',
+    'Durnius ne tik ant ekrano – čia jau diagnozė.',
+    'Sakai, kortos blogos? Ne, drauguži, čia tik tu.',
+    'Paskutinė korta pasiliko pas tave, nes daugiau niekam tavęs nereikia.',
+    'Atrodo, kad tavo tikslas buvo surinkti visą kaladę į ranką. Pavyko!',
+    'Kas čia buvo?! Pamoka „kaip pralaimėti per 30 sekundžių“?',
+    'Tavo koziriai iššvaistyti greičiau nei alga penktadienį.',
+    'Žaidei taip prastai, kad net kortos norėjo išeiti iš kambario.',
+    'Nuleisk telefoną, įkvėpk ir pripažink – šiandien tave tiesiog sutaršė.',
+    'Tu ne žaidi Durnių – tu juo gyveni.',
+    'Jei būtų čempionatas už blogiausią ėjimą, auksas jau tavo.',
+    'Kiekvieną kartą, kai galvoji apie ėjimą, kažkur verkia kortų kaladė.',
+    'Tavo gynyba skylėta kaip senas rėtis.',
+    'Net su trim koziriais sugebėtum likti Durniumi.',
+    'Atsiprašau, ar tu žinai, kad tikslas yra ATSIKRATYTI kortų, o ne jas kaupti?',
+    'Tavo lygis – „pradinukas, kuris dar skaito taisykles“.',
+    'Sėdėk ir žiūrėk, kaip normalūs žmonės žaidžia.',
+    'Šitas pralaimėjimas buvo toks gėdingas, kad net ekranas pritemo.',
+    'Būtum žaidęs už pinigus – jau eitum namo pėsčias be batų.',
+    'Tavo blefas matosi iš kosmoso. Ir vis tiek nepavyko.',
+    'Net nebandyk aiškinti, kad „nepakrito“ – žaidei kaip medis.',
+    'Kai tu meti kortą, visi kiti jau švenčia pergalę.',
+    'Tavo rankoj tiek kortų, kad gali pasistatyti namelį.',
+    'Pralaimėjai net nesuprakaitavus priešininkui.',
+    'Kortų dievai šiandien pasižiūrėjo į tave ir nusisuko.',
+    'Tau geriau tiktų dėlionė iš 4 detalių, ne Durnius.',
+    'Jei pralaimėjimas būtų sportas, tu jau stovėtum ant pjedestalo.',
+    'Tavo žaidimas – geriausias įrodymas, kad sėkmė nepadeda, kai nėra galvos.',
+    'Kam tau koziriai, jei vis tiek nemoki jais naudotis?',
+    'Tu taip lengvai pasiduodi, kad net neįdomu laimėti.',
+    'Stalas švarus, priešininkai juokiasi, o tu – su pilna sauja šlamšto.',
+    'Kitą kartą paprašyk, kad už tave pažaistų šuo – šansų bus daugiau.',
+    'Tavo ėjimai neturi jokios logikos, bet bent jau visus prajuokinai.',
+    'Gali išjungti ekraną – blogiau jau nebebus.',
+    'Šiandien tu esi pagrindinė vakaro atrakcija. Juokinga, bet graudu.',
+    'Net 6 pikų turi daugiau intelekto nei tavo paskutinis ėjimas.',
+    'Tu tikrai perskaitei taisykles, ar tik paveiksliukus pažiūrėjai?',
+    'Pralaimėjai taip greitai, kad kava dar nespėjo atvėsti.',
+    'Tavo rankos dreba ar tiesiog pirštai neklauso galvos?',
+    'Kiek kortų dar reikia paimti, kad suprastum, jog čia ne tavo žaidimas?',
+    'Būk ramus – dugną jau pasiekei, žemiau nebėra kur.',
+    'Su tavim žaisti tas pats, kas atimti saldainį iš vaiko.',
+    'Tavo taktika: „mesiu bet ką ir melsiuosi“. Maldos neišklausytos.',
+    'Durnius su didžiąja D. Ir dar pabrauktas du kartus.',
+    'Pralaimėjai, nes galvojai per ilgai… arba visai negalvojai.',
+    'Tavo kortos kaip tu – atrodo normaliai, bet naudos nulis.',
+    'Gal tau perjungti į „lengvą“ režimą? Ai, čia ir buvo lengvas…',
+    'Šį vakarą tau oficialiai uždrausta sakyti „aš moku žaisti Durnių“.',
+    'Net ir su 52 kortų kalade visos kažkaip sugebėtų atsidurti pas tave.',
+    'Tavo veidas dabar tikriausiai vertas milijono. Liūdno milijono.',
+    'Pralaimėjai. Neišsisukinėk, neieškok kaltų – tiesiog prasileidai.',
+    'Kortos tau aiškiai pasakė: „Susirask kitą hobį.“',
+    'Kiekvienas tavo ėjimas buvo dovana priešininkams. Ačiū, dosnuoli!',
+    'Atrodo, kad šiandien treniravaisi tik vieną mygtuką – „Imu kortas“.',
+    'Pralaimėti kartą – atsitiktinumas. Pralaimėti taip – jau talentas.',
+    'Tau net permetimas nepadėtų – pats sau paspęstum spąstus.',
+    'Sėdi su krūva kortų kaip kolekcionierius turguj.',
+    'Tavo gynyba subyrėjo greičiau nei kortų namelis vėjyje.',
+    'Jei nori laimėti – pirmiausia išmok skaičiuoti bent iki šešių.',
+    'Tu čia specialiai padavei, ar tikrai taip blogai žaidi?',
+    'Gėda pelėda! Su tokiu žaidimu tik į kampą atsistoti.',
+    'Priešininkas net kavos gerdamas tave sutvarkė viena ranka.',
+    'Tavo smegenys šiandien veikia taupymo režimu.',
+    'Klaida 404: žaidimo įgūdžiai nerasti.',
+    'Viskas, ką darai gerai šiame žaidime – tai imi kortas nuo stalo.',
+    'Net jeigu tau leistų matyti kitų kortas, vis tiek sugebėtum pralaimėti.',
+    'Šitą partiją reikėtų įrėminti ir pakabinti su užrašu „Kaip NEŽAISTI“.',
+    'Tavo sėkmė tokia pat prasta kaip ir tavo sprendimai.',
+    'Tu ne tik Durnius – tu dar ir labai dosnus Durnius.',
+    'Pralaimėjai taip garsiai, kad kaimynai pradėjo ploti.',
+    'Kitą kartą bent neapsimetinėk, kad turi planą.',
+    'Tavo didžiausias pasiekimas šioje partijoje – kad neužstrigo telefonas.',
+    'Nusivalyk ašaras ir spausk „Žaisti dar kartą“, kol dar turi drąsos.',
+    'Kortos tavęs nemėgsta. Ir, tiesą sakant, jas galima suprasti.',
+    'Tavo ėjimai – geriausia komedija šį vakarą.',
+    'Jei durnumas būtų koziris – būtum nenugalimas.',
+    'Prasileidai sausai. Be jokių šansų.',
+    'Dar viena tokia partija ir telefonas pats ištrins šį žaidimą.',
+    'Tu čia bandei mąstyti į priekį? Nes gavosi tik atgal.',
+    'Pralaimėjai. Taškas. Eik atsinešti vandens laimėtojams.',
+    'Tavo vienintelė stiprybė – kad nebijai vėl apsijuokti.',
+    'Šįkart net pasiteisinimas „užstrigo ekranas“ nepadės.',
+    'Atsisėdai prie stalo kaip erelis, išėjai kaip tikras Durnius.',
+    'Spausk „Žaisti dar kartą“ – reikia dar vienos lengvos pergalės kitiems.'
   ];
 
   let lastJokeIdx = -1;
@@ -2871,13 +2874,11 @@
     $('btnSound').textContent = SFX.muted ? '🔇' : '🔊';
   });
 
-  // Per-player individual card size (80%..300%) + half-card peek toggle (saved locally per device)
+  // Per-player individual HAND card size (80%..300%) + half-card peek toggle (table stays 100%)
   function applyCardScale(pct){
     const clamped = Math.max(80, Math.min(300, parseInt(pct, 10) || 100));
     const handScale = clamped / 100;
-    const tableScale = Math.min(1.55, 1 + (handScale - 1) * 0.35);
     document.documentElement.style.setProperty('--card-scale', handScale.toFixed(2));
-    document.documentElement.style.setProperty('--table-scale', tableScale.toFixed(2));
     $('rngCardSize').value = clamped;
     $('lblCardSize').textContent = clamped + '%';
     $('szPresets').querySelectorAll('button').forEach(b => {
