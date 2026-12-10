@@ -184,29 +184,32 @@
   .mini-card:first-child{margin-left:0;}
   .mini-card.shame{
     background:
-      repeating-linear-gradient(45deg, rgba(132,169,44,.28) 0 3px, transparent 3px 6px),
-      linear-gradient(160deg,#4b5320,#26210c);
-    border-color:#9ab833;
+      radial-gradient(circle at 25% 25%, #bef264 0%, transparent 45%),
+      radial-gradient(circle at 80% 80%, #713f12 0%, transparent 55%),
+      linear-gradient(160deg,#84cc16,#3f6212 65%,#29250a);
+    border:1.5px solid #d9f99d;
+    box-shadow:0 0 6px rgba(163,230,53,.55), 0 2px 4px rgba(0,0,0,.6);
     position:relative;
     overflow:hidden;
   }
   .mini-card.shame::after{
     content:"💩";
     position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-size:10px;line-height:1;opacity:.92;
+    font-size:13px;line-height:1;opacity:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));
   }
   .mini-card.shame:nth-child(3n+2)::after{content:"🤮";}
   .mini-card.shame:nth-child(3n)::after{content:"🪳";}
   .opp.shame-loser{
-    border-color:rgba(154,184,51,.85)!important;
-    background:rgba(46,54,18,.68)!important;
-    box-shadow:0 0 14px rgba(132,169,44,.32)!important;
+    border:2px solid #a3e635!important;
+    background:linear-gradient(160deg, rgba(77,124,15,.72), rgba(41,37,10,.88))!important;
+    box-shadow:0 0 18px rgba(163,230,53,.55), inset 0 0 12px rgba(132,204,22,.28)!important;
   }
   .shame-tag{
     display:inline-flex;align-items:center;gap:3px;
-    background:rgba(132,169,44,.24);border:1px solid #9ab833;color:#e4f79c;
-    border-radius:999px;padding:1px 6px;font-size:9.5px;font-weight:900;
+    background:linear-gradient(180deg,#84cc16,#4d7c0f);border:1.5px solid #d9f99d;color:#142103;
+    border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;
     letter-spacing:.2px;vertical-align:middle;margin-left:4px;
+    box-shadow:0 1px 6px rgba(163,230,53,.45);
   }
   .opp-badge{
     position:absolute;right:0;bottom:-2px;z-index:10;
@@ -336,10 +339,13 @@
   }
   .card.back.shame{
     background:
-      radial-gradient(circle at 22% 24%, rgba(163,230,53,.24), transparent 42%),
-      radial-gradient(circle at 78% 76%, rgba(120,53,15,.42), transparent 46%),
-      linear-gradient(160deg,#4d5721,#29230d);
-    border:2px solid #9ab833;
+      radial-gradient(circle at 20% 20%, rgba(190,242,100,.62) 0%, transparent 40%),
+      radial-gradient(circle at 82% 28%, rgba(113,63,18,.78) 0%, transparent 42%),
+      radial-gradient(circle at 25% 82%, rgba(63,98,18,.88) 0%, transparent 46%),
+      radial-gradient(circle at 78% 78%, rgba(163,230,53,.52) 0%, transparent 42%),
+      linear-gradient(160deg,#65a30d,#3f6212 58%,#272108);
+    border:2.5px solid #bef264;
+    box-shadow:inset 0 0 12px rgba(28,36,6,.85), 0 3px 10px rgba(132,204,22,.45);
     overflow:hidden;
   }
   .card.back.shame .shame-back-wrap{
@@ -347,28 +353,41 @@
     padding:4px 2px;pointer-events:none;
   }
   .card.back.shame .shame-back-icons{
-    font-size:calc(var(--card-w)*0.24);line-height:1;letter-spacing:1px;
+    font-size:calc(var(--card-w)*0.29);line-height:1;letter-spacing:1px;
+    filter:drop-shadow(0 1px 3px rgba(0,0,0,.85));
   }
   .card.back.shame .shame-back-lbl{
-    background:rgba(20,18,6,.82);color:#d9f99d;border:1px solid #9ab833;
-    border-radius:4px;padding:1px 4px;font-size:calc(var(--card-w)*0.16);
-    font-weight:900;letter-spacing:.6px;
+    background:#1a2406;color:#d9f99d;border:1.5px solid #bef264;
+    border-radius:5px;padding:1px 5px;font-size:calc(var(--card-w)*0.17);
+    font-weight:900;letter-spacing:.6px;box-shadow:0 2px 5px rgba(0,0,0,.7);
   }
   .card.shame-face{
     background:
-      radial-gradient(circle at 18% 82%, rgba(113,130,36,.28), transparent 40%),
-      radial-gradient(circle at 84% 18%, rgba(120,83,24,.22), transparent 36%),
-      linear-gradient(160deg,#e9e8be,#cfd196);
-    border:1.8px solid #7c8f29;
+      radial-gradient(circle at 88% 12%, rgba(54,83,20,.88) 0%, rgba(77,124,15,.55) 22%, transparent 42%),
+      radial-gradient(circle at 12% 88%, rgba(113,63,18,.82) 0%, rgba(101,163,13,.48) 24%, transparent 46%),
+      radial-gradient(circle at 52% 28%, rgba(163,230,53,.58) 0%, transparent 38%),
+      radial-gradient(circle at 78% 68%, rgba(63,98,18,.72) 0%, transparent 34%),
+      radial-gradient(circle at 22% 45%, rgba(133,77,14,.55) 0%, transparent 30%),
+      linear-gradient(155deg,#d9f961 0%,#a7dc30 48%,#74a818 100%);
+    border:2.5px solid #4d7c0f;
+    box-shadow:inset 0 0 14px rgba(42,58,8,.78), 0 3px 10px rgba(132,204,22,.4);
     overflow:hidden;
   }
   .card.shame-face .shame-wm{
     position:absolute;inset:0;pointer-events:none;z-index:0;
-    display:flex;flex-direction:column;justify-content:space-between;align-items:center;
-    padding:18% 6%;opacity:.26;font-size:calc(var(--card-w)*0.24);line-height:1;
-    filter:saturate(1.1);
   }
-  .card.shame-face .corner, .card.shame-face .pip{z-index:1;}
+  .card.shame-face .shame-ico{
+    position:absolute;line-height:1;opacity:.92;
+    font-size:calc(var(--card-w)*0.30);
+    filter:drop-shadow(0 1px 3px rgba(0,0,0,.55));
+  }
+  .card.shame-face .shame-ico.i1{top:5%;right:5%;transform:rotate(12deg);}
+  .card.shame-face .shame-ico.i2{top:28%;left:10%;transform:rotate(-14deg);font-size:calc(var(--card-w)*0.27);}
+  .card.shame-face .shame-ico.i3{bottom:6%;left:6%;transform:rotate(-10deg);}
+  .card.shame-face .corner, .card.shame-face .pip{
+    z-index:1;
+    text-shadow:0 0 6px rgba(255,255,255,.95), 0 0 2px rgba(255,255,255,.95), 0 1px 2px rgba(0,0,0,.45);
+  }
   .card.trump{border:2px solid var(--gold);box-shadow:0 2px 7px rgba(212,175,55,.45);}
   .card.playable{cursor:grab;transform:translateY(-6px);touch-action:none;}
   .card.playable::after{
@@ -1769,7 +1788,9 @@
     const sCls = isShame ? ' shame-face' : '';
     el.className = `card ${col}${tCls}${sCls} ${extraClasses}`.trim();
     el.dataset.card = cardId;
-    const wm = isShame ? `<div class="shame-wm"><div>💩 🤮</div><div>🪳 💩</div></div>` : '';
+    const wm = isShame
+      ? `<div class="shame-wm"><span class="shame-ico i1">💩</span><span class="shame-ico i2">🤮</span><span class="shame-ico i3">🪳</span></div>`
+      : '';
     el.innerHTML =
       wm +
       `<div class="corner tl"><b>${rank}</b><i>${sym}</i></div>` +
