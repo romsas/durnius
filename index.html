@@ -1723,11 +1723,27 @@
   function getMyName(){
     if (app.auth && app.auth.name) return app.auth.name;
     const raw = ($('playerName').value || '').trim();
-    if (raw && raw !== 'Žaidėjas'){
+    if (raw){
       try { localStorage.setItem('durnius_name', raw); } catch(_){}
       return raw;
     }
-    return 'Žaidėjas';
+    return '';
+  }
+
+  function requireMyName(){
+    const name = getMyName();
+    if (!name){
+      const inp = $('playerName');
+      $('authHint').textContent = 'Pirmiausia įvesk savo vardą!';
+      $('authHint').className = 'hint err';
+      toast('Pirmiausia įvesk savo vardą!');
+      try {
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        inp.focus();
+      } catch(_){}
+      return null;
+    }
+    return name;
   }
 
   /* --- Local PC Accounts & Global Leaderboard API --- */
@@ -1865,6 +1881,8 @@
 
   /* --- Solo Game --- */
   function startSolo(){
+    const myName = requireMyName();
+    if (!myName) return;
     cleanupNetwork();
     app.role = 'solo';
     app.mySeat = 0;
@@ -1875,7 +1893,7 @@
     const mode = getSegVal('soloMode') || 'transfer';
     const deckSize = parseInt(getSegVal('soloDeck'), 10) || 36;
     const numPlayers = bots + 1;
-    const names = [getMyName(), ...BOT_NAMES.slice(0, bots)];
+    const names = [myName, ...BOT_NAMES.slice(0, bots)];
     const clientIds = [getClientId(), ...BOT_NAMES.slice(0, bots).map((_,i) => 'bot_' + i)];
     const aiFlags = [false, ...Array(bots).fill(true)];
 
@@ -1892,6 +1910,8 @@
 
   /* --- Host Online Room (PeerJS WebRTC P2P, no Tailscale needed) --- */
   function createOnlineRoom(){
+    const myName = requireMyName();
+    if (!myName) return;
     if (typeof Peer === 'undefined'){
       toast('Nepavyko užkrauti PeerJS (patikrink interneto ryšį).');
       return;
@@ -1902,7 +1922,7 @@
     const code = genRoomCode();
     app.roomCode = code;
     app.sessionScores = {};
-    app.lobbyPlayers = [{ name: getMyName(), isHost: true, peerId: 'HOST', clientId: getClientId() }];
+    app.lobbyPlayers = [{ name: myName, isHost: true, peerId: 'HOST', clientId: getClientId() }];
 
     $('hostCode').textContent = code;
     $('hostNetDot').className = 'dot warn';
@@ -2142,6 +2162,8 @@
 
   /* --- Guest Join Online Room --- */
   function joinOnlineRoom(rawCode){
+    const myName = requireMyName();
+    if (!myName) return;
     const code = (rawCode || $('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 4){
       $('joinHint').textContent = 'Įvesk tiksliai 4 simbolių kodą.';
