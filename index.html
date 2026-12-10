@@ -1723,9 +1723,11 @@
   function getMyName(){
     if (app.auth && app.auth.name) return app.auth.name;
     const raw = ($('playerName').value || '').trim();
-    const name = raw || 'Žaidėjas';
-    try { localStorage.setItem('durnius_name', name); } catch(_){}
-    return name;
+    if (raw && raw !== 'Žaidėjas'){
+      try { localStorage.setItem('durnius_name', raw); } catch(_){}
+      return raw;
+    }
+    return 'Žaidėjas';
   }
 
   /* --- Local PC Accounts & Global Leaderboard API --- */
@@ -2996,6 +2998,8 @@
   $('btnLogout').addEventListener('click', () => {
     app.auth = null;
     try { localStorage.removeItem('durnius_auth'); } catch(_){}
+    $('playerName').value = '';
+    $('playerPin').value = '';
     updateAuthUI();
     $('authHint').textContent = 'Atsijungei. Gali įvesti kitą vardą ir kodą.';
     $('authHint').className = 'hint';
@@ -3165,10 +3169,14 @@
     showScreen('home');
   });
 
-  // Restore saved nickname & auto-login account if saved
+  // Restore saved nickname (ignore default "Žaidėjas") & auto-login account if saved
   try {
     const saved = localStorage.getItem('durnius_name');
-    if (saved) $('playerName').value = saved;
+    if (saved === 'Žaidėjas'){
+      localStorage.removeItem('durnius_name');
+    } else if (saved){
+      $('playerName').value = saved;
+    }
     const savedAuth = JSON.parse(localStorage.getItem('durnius_auth') || 'null');
     if (savedAuth && savedAuth.name && savedAuth.pin){
       $('playerName').value = savedAuth.name;
