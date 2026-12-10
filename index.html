@@ -377,7 +377,11 @@
       <button data-v="classic" class="on">Klasikinis</button>
       <button data-v="transfer">Pervedamas</button>
     </div>
-    <label class="checkbox"><input type="checkbox" id="chkFillBots" checked> Užpildyti laisvas vietas AI botais</label>
+    <div class="label">Botai kambaryje</div>
+    <div class="seg" id="hostBots">
+      <button data-v="no" class="on">👥 Be botų</button>
+      <button data-v="yes">🤖 Užpildyti botais</button>
+    </div>
 
     <button class="btn" id="btnHostStart">▶ Pradėti žaidimą</button>
     <button class="btn ghost small" id="btnHostLeave">Atšaukti ir išeiti</button>
@@ -1309,7 +1313,7 @@
       code: app.roomCode,
       mode: getSegVal('hostMode'),
       maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 2,
-      fillBots: $('chkFillBots').checked,
+      fillBots: getSegVal('hostBots') === 'yes',
       players: app.lobbyPlayers.map(p => ({ name: p.name, isHost: p.isHost }))
     };
     for (const entry of app.guestConns.values()){
@@ -1319,7 +1323,7 @@
 
   function renderHostLobby(){
     const maxP = parseInt(getSegVal('hostPlayers'), 10) || 2;
-    const fillBots = $('chkFillBots').checked;
+    const fillBots = getSegVal('hostBots') === 'yes';
     const list = $('hostSeats');
     list.innerHTML = '';
     for (let i = 0; i < maxP; i++){
@@ -1329,20 +1333,33 @@
       if (pl){
         div.innerHTML = `<span>${pl.isHost ? '👑 ' : '👤 '}${escapeHtml(pl.name)}</span><span class="tag live">${pl.isHost ? 'Kūrėjas' : 'Prisijungęs'}</span>`;
       } else {
-        div.innerHTML = `<span style="opacity:.65;">${fillBots ? '🤖 AI Botas' : 'Laisva vieta'}</span><span class="tag">${fillBots ? 'Automatiškai' : 'Laukiama…'}</span>`;
+        div.innerHTML = `<span style="opacity:.65;">${fillBots ? '🤖 AI Botas' : '👤 Laisva vieta'}</span><span class="tag">${fillBots ? 'Automatiškai' : 'Laukiama draugo…'}</span>`;
       }
       list.appendChild(div);
     }
-    const canStart = fillBots ? true : app.lobbyPlayers.length >= 2;
-    $('btnHostStart').disabled = !canStart;
+    const startBtn = $('btnHostStart');
+    if (fillBots){
+      startBtn.disabled = false;
+      startBtn.textContent = `▶ Pradėti žaidimą (${maxP} ž. su AI)`;
+    } else if (app.lobbyPlayers.length >= 2){
+      startBtn.disabled = false;
+      startBtn.textContent = `▶ Pradėti žaidimą (${app.lobbyPlayers.length} ž., be botų)`;
+    } else {
+      startBtn.disabled = true;
+      startBtn.textContent = '⏳ Laukiama bent 1 draugo…';
+    }
   }
 
   function startHostGame(){
     const maxP = parseInt(getSegVal('hostPlayers'), 10) || 2;
     const mode = getSegVal('hostMode') || 'classic';
-    const fillBots = $('chkFillBots').checked;
+    const fillBots = getSegVal('hostBots') === 'yes';
     const humans = app.lobbyPlayers.slice(0, maxP);
-    const total = fillBots ? maxP : Math.max(2, humans.length);
+    if (!fillBots && humans.length < 2){
+      toast('Be botų reikia bent 2 prisijungusių žaidėjų.');
+      return;
+    }
+    const total = fillBots ? maxP : humans.length;
 
     if (total < 2){
       toast('Reikia bent 2 žaidėjų arba įjunk AI botus.');
@@ -1455,7 +1472,7 @@
     }
     if (msg.type === 'LOBBY'){
       $('guestSettingsPill').textContent =
-        `${msg.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis'} • ${msg.maxPlayers} ž.${msg.fillBots ? ' (+AI)' : ''}`;
+        `${msg.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis'} • ${msg.maxPlayers} ž. • ${msg.fillBots ? 'Su AI botais' : 'Be botų'}`;
       const list = $('guestSeats');
       list.innerHTML = '';
       msg.players.forEach(p => {
@@ -1808,7 +1825,7 @@
   bindSeg('soloMode');
   bindSeg('hostPlayers', () => { renderHostLobby(); broadcastLobby(); });
   bindSeg('hostMode', () => { renderHostLobby(); broadcastLobby(); });
-  $('chkFillBots').addEventListener('change', () => { renderHostLobby(); broadcastLobby(); });
+  bindSeg('hostBots', () => { renderHostLobby(); broadcastLobby(); });
 
   $('btnSolo').addEventListener('click', startSolo);
   $('btnHost').addEventListener('click', createOnlineRoom);
