@@ -2632,8 +2632,19 @@
     $('tableCards').querySelectorAll('.pair').forEach(p => p.classList.remove('beatable', 'hover-target'));
   }
 
+  function cancelActiveDragImmediate(){
+    if (activeDrag){
+      const d = activeDrag;
+      activeDrag = null;
+      finishDragCleanup();
+      try { d.ghost.remove(); } catch(_){}
+      try { d.cardEl.classList.remove('drag-origin'); } catch(_){}
+    }
+    document.querySelectorAll('.card.drag-ghost').forEach(el => el.remove());
+  }
+
   function startCardDrag(e, cardId, cardEl, vs){
-    if (activeDrag) return;
+    if (activeDrag) cancelActiveDragImmediate();
     e.preventDefault();
 
     const canAttack = vs.moves.attackCards.includes(cardId);
@@ -2688,6 +2699,7 @@
     window.addEventListener('pointermove', onDragMove, { passive: false });
     window.addEventListener('pointerup', onDragEnd);
     window.addEventListener('pointercancel', onDragCancel);
+    window.addEventListener('blur', cancelActiveDragImmediate);
   }
 
   function hitTestDrag(cx, cy){
@@ -2766,6 +2778,7 @@
     window.removeEventListener('pointermove', onDragMove);
     window.removeEventListener('pointerup', onDragEnd);
     window.removeEventListener('pointercancel', onDragCancel);
+    window.removeEventListener('blur', cancelActiveDragImmediate);
     clearDropHighlights();
   }
 
@@ -2829,6 +2842,9 @@
 
     const isNewEvent = vs.eventSeq && vs.eventSeq !== app.lastRenderedSeq;
     const anim = isNewEvent ? vs.lastAnim : null;
+    if (isNewEvent || (activeDrag && !document.body.contains(activeDrag.cardEl))){
+      cancelActiveDragImmediate();
+    }
 
     const isInitialDeal = !!(anim && anim.type === 'DEAL');
     const deckDealt = !!(anim && (anim.type === 'BITO' || anim.type === 'TAKE') && app.prevDeckCount > vs.deckCount);
@@ -3461,6 +3477,7 @@
     }
   }
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') cancelActiveDragImmediate();
     if (document.visibilityState === 'visible') tryAutoReconnectNow();
   });
   window.addEventListener('online', tryAutoReconnectNow);
