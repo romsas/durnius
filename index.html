@@ -847,6 +847,7 @@
     <div class="seatlist" id="goSessionScores"></div>
     <div class="hint" id="goRematchStatus" style="display:none;color:var(--gold-bright);font-weight:700;"></div>
     <button class="btn" id="btnRematch">🔄 Žaisti dar kartą</button>
+    <button class="btn ghost small" id="btnGoLobby" style="display:none;">🚪 Grįžti į kambarį (priimti žaidėjus)</button>
     <button class="btn ghost small" id="btnGoMenu">🏠 Grįžti į meniu</button>
   </div>
 </div>
@@ -2373,18 +2374,36 @@
     }
   }
 
-  function broadcastLobby(){
+  function broadcastLobby(returnToLobby=false){
     const payload = {
       type: 'LOBBY',
       code: app.roomCode,
       mode: getSegVal('hostMode'),
       maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 2,
       fillBots: getSegVal('hostBots') === 'yes',
+      returnToLobby: !!returnToLobby,
       players: app.lobbyPlayers.map(p => ({ name: p.name, isHost: p.isHost }))
     };
     for (const entry of app.guestConns.values()){
       try { entry.conn.send(payload); } catch(_){}
     }
+  }
+
+  function returnHostToLobby(){
+    if (app.role !== 'host') return;
+    clearTimeout(app.aiTimer);
+    app.rematchReady.clear();
+    app.gameState = null;
+    app.viewState = null;
+    app.gameOverShown = false;
+    for (const entry of app.guestConns.values()){
+      entry.seat = -1;
+    }
+    $('ovGameOver').classList.remove('active');
+    showScreen('host');
+    renderHostLobby();
+    broadcastLobby(true);
+    toast('🚪 Grįžta į kambarį! Gali pakeisti žaidėjų skaičių ir priimti draugų.');
   }
 
   function renderHostLobby(){
@@ -2587,6 +2606,13 @@
       return;
     }
     if (msg.type === 'LOBBY'){
+      if (msg.returnToLobby){
+        $('ovGameOver').classList.remove('active');
+        app.gameOverShown = false;
+        app.viewState = null;
+        showScreen('guest');
+        toast('🚪 Kūrėjas grąžino į kambarį – galima priimti naujų žaidėjų!');
+      }
       $('guestSettingsPill').textContent =
         `${msg.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis'} • ${msg.maxPlayers} ž. • ${msg.fillBots ? 'Su AI botais' : 'Be botų'}`;
       const list = $('guestSeats');
@@ -3449,6 +3475,7 @@
 
     renderScoreList($('goSessionScores'), vs.sessionScores || getSessionScoreList());
     updateRematchUI(vs);
+    if ($('btnGoLobby')) $('btnGoLobby').style.display = (app.role === 'host') ? 'block' : 'none';
     reportGameResultToServer(vs).then(() => {
       if (app.auth) loadGlobalLeaderboard($('goSessionScores'), 'today');
     });
@@ -3673,6 +3700,8 @@
       }
     }
   });
+
+  $('btnGoLobby').addEventListener('click', returnHostToLobby);
 
   $('btnGoMenu').addEventListener('click', () => {
     cleanupNetwork();
