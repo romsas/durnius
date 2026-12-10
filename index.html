@@ -200,16 +200,48 @@
   }
   .pair{
     position:relative;width:calc(var(--card-w) + 14px);height:calc(var(--card-h) + 18px);
+    transition:transform .16s ease;
   }
   .pair .card.atk{position:absolute;top:0;left:0;z-index:1;}
   .pair .card.def{position:absolute;top:16px;left:14px;z-index:2;transform:rotate(7deg);}
-  .pair .slot-tap{position:absolute;inset:-4px;z-index:5;border-radius:10px;}
+  .pair .slot-tap{position:absolute;inset:-6px;z-index:5;border-radius:12px;pointer-events:none;transition:all .15s;}
   .pair.beatable .slot-tap{
-    cursor:pointer;
     box-shadow:0 0 0 3px var(--gold-bright), 0 0 18px rgba(255,215,105,.55);
     animation:pulse 1s infinite;
   }
-  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.55;}}
+  .pair.hover-target{transform:scale(1.09);z-index:10;}
+  .pair.hover-target .slot-tap{
+    box-shadow:0 0 0 4px #4ade80, 0 0 24px rgba(74,222,128,.75);
+    background:rgba(74,222,128,.12);
+    animation:none;
+  }
+  #tableCards{
+    transition:background .16s, box-shadow .16s;
+    border-radius:16px;
+  }
+  #tableCards.drop-attack{
+    background:rgba(134,239,172,.08);
+    box-shadow:inset 0 0 0 2px rgba(134,239,172,.55);
+  }
+  #tableCards.drop-attack.hover-target{
+    background:rgba(134,239,172,.18);
+    box-shadow:inset 0 0 0 3px #4ade80, 0 0 22px rgba(74,222,128,.35);
+  }
+  #transferZone{
+    display:none; align-items:center; justify-content:center; gap:6px;
+    padding:9px 20px; border-radius:999px;
+    border:2px dashed #38bdf8; background:rgba(14,165,233,.16);
+    color:#bae6fd; font-size:13.5px; font-weight:800; letter-spacing:.3px;
+    transition:transform .15s, background .15s, box-shadow .15s;
+    flex-shrink:0;
+  }
+  #transferZone.show{display:inline-flex;animation:pulse 1.1s infinite;}
+  #transferZone.hover-target{
+    animation:none; transform:scale(1.08);
+    background:rgba(14,165,233,.42); border-style:solid; color:#fff;
+    box-shadow:0 0 24px rgba(56,189,248,.75);
+  }
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.58;}}
   #statusLine{
     min-height:20px;font-size:13.5px;color:var(--gold-bright);font-weight:800;text-align:center;
     text-shadow:0 1px 4px rgba(0,0,0,.8);padding:2px 10px;flex-shrink:0;
@@ -222,7 +254,7 @@
     border:1px solid #b9b29a;
     box-shadow:0 3px 8px rgba(0,0,0,.48);
     flex-shrink:0;
-    transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
+    transition:transform .18s cubic-bezier(.22,1,.36,1), box-shadow .16s ease, filter .16s ease, opacity .15s;
   }
   .card .corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1;}
   .card .corner b{font-size:calc(var(--card-w)*0.27);font-weight:900;letter-spacing:-0.5px;}
@@ -242,19 +274,41 @@
     border:2px solid var(--gold-dim);
   }
   .card.trump{box-shadow:0 0 0 2px rgba(212,175,55,.9), 0 0 12px rgba(212,175,55,.4), 0 3px 8px rgba(0,0,0,.48);}
-  .card.playable{cursor:pointer;transform:translateY(-5px);}
+  .card.playable{cursor:grab;transform:translateY(-6px);touch-action:none;}
   .card.playable::after{
     content:"";position:absolute;inset:-2.5px;border-radius:11px;
     box-shadow:0 0 0 2px rgba(134,239,172,.85);pointer-events:none;
   }
-  .card.dim{filter:brightness(.76) saturate(.85);}
-  .card.selected{transform:translateY(-18px) scale(1.06)!important;z-index:40!important;}
-  .card.selected::after{
-    content:"";position:absolute;inset:-3px;border-radius:11px;
-    box-shadow:0 0 0 3px var(--gold-bright), 0 0 18px rgba(255,215,105,.7);pointer-events:none;
+  .card.transferable::after{
+    box-shadow:0 0 0 2.5px #38bdf8, 0 0 12px rgba(56,189,248,.55);
   }
-  .card.dealt{animation:dealIn .22s ease;}
-  @keyframes dealIn{from{transform:translateY(20px) scale(.84);opacity:0;}to{opacity:1;}}
+  .card .xfer-tag{
+    position:absolute;top:-8px;right:-6px;z-index:6;
+    background:#0284c7;color:#fff;font-size:11px;font-weight:900;
+    width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.5);border:1.5px solid #bae6fd;pointer-events:none;
+  }
+  .card.dim{filter:brightness(.76) saturate(.85);}
+  .card.drag-origin{opacity:.18!important;transform:translateY(4px) scale(.94)!important;}
+  .card.drag-ghost{
+    position:fixed;z-index:9999;pointer-events:none;margin:0!important;
+    box-shadow:0 18px 34px rgba(0,0,0,.65), 0 0 0 2.5px var(--gold-bright);
+    transition:none!important;will-change:transform;
+  }
+  .card.fly-anim{
+    position:fixed;z-index:9000;pointer-events:none;margin:0!important;
+    will-change:transform, opacity;
+  }
+  .card.land-pop{animation:landPop .24s cubic-bezier(.22,1,.36,1);}
+  @keyframes landPop{0%{transform:scale(1.18) rotate(-4deg);}100%{}}
+  .confetti{
+    position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;z-index:250;pointer-events:none;
+    animation:confFall linear forwards;
+  }
+  @keyframes confFall{
+    0%{transform:translate3d(0,0,0) rotate(0deg);opacity:1;}
+    100%{transform:translate3d(var(--dx,0px),105dvh,0) rotate(720deg);opacity:.2;}
+  }
 
   /* ===== Hand & Actions ===== */
   #handWrap{
@@ -328,8 +382,8 @@
       <button data-v="3">3 botai</button>
     </div>
     <div class="seg" id="soloMode">
-      <button data-v="classic" class="on">Klasikinis</button>
-      <button data-v="transfer">Pervedamas</button>
+      <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
+      <button data-v="classic">Klasikinis</button>
     </div>
     <button class="btn" id="btnSolo">▶ Žaisti prieš AI</button>
 
@@ -374,8 +428,8 @@
       <button data-v="4">4 ž.</button>
     </div>
     <div class="seg" id="hostMode">
-      <button data-v="classic" class="on">Klasikinis</button>
-      <button data-v="transfer">Pervedamas</button>
+      <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
+      <button data-v="classic">Klasikinis</button>
     </div>
     <div class="label">Botai kambaryje</div>
     <div class="seg" id="hostBots">
@@ -423,6 +477,7 @@
       <div class="pill" id="pillDiscard">Mušta: <b>0</b></div>
     </div>
     <div id="tableCards"></div>
+    <div id="transferZone">↪️ Tempkit čia, kad permestumėte kitam</div>
     <div id="statusLine"></div>
   </div>
 
@@ -575,7 +630,9 @@
         loser: null,
         finishCount: 0,
         statusText: `${players[attacker].name} puola ${players[defender].name}!`,
-        lastEvent: 'deal'
+        lastEvent: 'deal',
+        eventSeq: 1,
+        lastAnim: { seq: 1, type: 'DEAL', actor: attacker }
       };
     },
 
@@ -718,6 +775,8 @@
           state.table.push({ attack: action.card, defense: null });
           state.passedAttackers = [];
           state.lastEvent = 'card';
+          state.eventSeq = (state.eventSeq || 0) + 1;
+          state.lastAnim = { seq: state.eventSeq, type: 'ATTACK', actor: playerId, card: action.card, slot: state.table.length - 1 };
           state.statusText = `${p.name} meta kortą – ginasi ${state.players[state.defender].name}.`;
           this._markImmediateOuts(state);
           this._checkGameOver(state);
@@ -737,6 +796,8 @@
           state.table[slot].defense = action.card;
           state.passedAttackers = [];
           state.lastEvent = 'defend';
+          state.eventSeq = (state.eventSeq || 0) + 1;
+          state.lastAnim = { seq: state.eventSeq, type: 'DEFEND', actor: playerId, card: action.card, slot };
           state.statusText = `${p.name} numušė!`;
 
           // If all defended & no one can throw in (or table full / defender empty), auto-bito
@@ -760,7 +821,9 @@
           state.defender = newDef;
           state.passedAttackers = [];
           state.lastEvent = 'card';
-          state.statusText = `${p.name} pervedė puolimą žaidėjui ${state.players[newDef].name}!`;
+          state.eventSeq = (state.eventSeq || 0) + 1;
+          state.lastAnim = { seq: state.eventSeq, type: 'TRANSFER', actor: playerId, card: action.card, slot: state.table.length - 1 };
+          state.statusText = `${p.name} permetė puolimą žaidėjui ${state.players[newDef].name}!`;
           this._markImmediateOuts(state);
           this._checkGameOver(state);
           return { ok:true };
@@ -776,6 +839,8 @@
           state.table = [];
           state.passedAttackers = [];
           state.lastEvent = 'take';
+          state.eventSeq = (state.eventSeq || 0) + 1;
+          state.lastAnim = { seq: state.eventSeq, type: 'TAKE', actor: playerId };
           state.statusText = `${p.name} paėmė kortas!`;
           this._finishBout(state, 'take');
           return { ok:true };
@@ -806,6 +871,8 @@
         }
         state.table = [];
         state.lastEvent = 'bito';
+        state.eventSeq = (state.eventSeq || 0) + 1;
+        state.lastAnim = { seq: state.eventSeq, type: 'BITO', actor: state.attacker };
       }
       state.passedAttackers = [];
 
@@ -886,6 +953,8 @@
         loser: state.loser,
         statusText: state.statusText,
         lastEvent: state.lastEvent,
+        eventSeq: state.eventSeq || 0,
+        lastAnim: state.lastAnim || null,
         viewerId,
         moves,
         players: state.players.map(p => ({
@@ -1148,7 +1217,9 @@
     viewState: null,       // sanitized state rendered on screen
     selectedCard: null,
     aiTimer: null,
-    lastRenderedEvent: null,
+    lastRenderedSeq: 0,
+    prevDeckCount: 36,
+    lastDropRect: null,
     gameOverShown: false
   };
 
@@ -1567,23 +1638,310 @@
   }
 
   /* =========================================================================
-   * 5. GAME RENDERING & MOBILE TAP INTERACTION
+   * 5. ANIMATIONS, TOUCH DRAG & DROP & GAME RENDERING
    * ========================================================================= */
   function escapeHtml(s){
     return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   }
 
+  function animateFlyCard(cardId, trumpSuit, fromRect, toRect, opts={}){
+    if (!fromRect || !toRect) return;
+    const ghost = createCardEl(cardId, trumpSuit, 'fly-anim');
+    ghost.style.left = fromRect.left + 'px';
+    ghost.style.top = fromRect.top + 'px';
+    ghost.style.width = fromRect.width + 'px';
+    ghost.style.height = fromRect.height + 'px';
+    document.body.appendChild(ghost);
+
+    const dx = toRect.left - fromRect.left;
+    const dy = toRect.top - fromRect.top;
+    const rotStart = opts.rotStart || 0;
+    const rotEnd = opts.rotEnd || 0;
+    const dur = opts.duration || 280;
+
+    if (ghost.animate){
+      const anim = ghost.animate([
+        { transform: `translate3d(0,0,0) rotate(${rotStart}deg) scale(${opts.scaleStart || 1})`, opacity: 1 },
+        { transform: `translate3d(${dx}px,${dy}px,0) rotate(${rotEnd}deg) scale(${opts.scaleEnd || 1})`, opacity: opts.fadeOut ? 0.15 : 1 }
+      ], { duration: dur, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+      anim.onfinish = () => ghost.remove();
+    } else {
+      setTimeout(() => ghost.remove(), dur);
+    }
+  }
+
+  function spawnConfetti(){
+    const colors = ['#ffd769','#4ade80','#38bdf8','#f87171','#c084fc','#ffffff'];
+    for (let i = 0; i < 42; i++){
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = (Math.random() * 100) + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty('--dx', ((Math.random() - 0.5) * 180) + 'px');
+      c.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+      c.style.animationDelay = (Math.random() * 0.45) + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3600);
+    }
+  }
+
+  function getSeatAnchorRect(seatId, viewerId){
+    if (seatId === viewerId){
+      const h = $('hand').getBoundingClientRect();
+      return { left: h.left + h.width/2 - 30, top: h.top + 10, width: 60, height: 86 };
+    }
+    const el = document.querySelector(`.opp[data-seat="${seatId}"]`);
+    if (el){
+      const r = el.getBoundingClientRect();
+      return { left: r.left + r.width/2 - 26, top: r.top + r.height/2 - 36, width: 52, height: 74 };
+    }
+    return { left: window.innerWidth/2 - 28, top: 40, width: 56, height: 80 };
+  }
+
+  function animateTableSweep(targetRect, trumpSuit, fadeOut){
+    const cards = $('tableCards').querySelectorAll('.card');
+    cards.forEach((cEl, i) => {
+      const r = cEl.getBoundingClientRect();
+      animateFlyCard(cEl.dataset.card || null, trumpSuit, r, targetRect, {
+        duration: 320 + i * 35,
+        rotEnd: fadeOut ? 18 : -8,
+        scaleEnd: 0.65,
+        fadeOut
+      });
+    });
+  }
+
+  function animateDeckDeal(count, trumpSuit){
+    const dEl = $('deckWrap');
+    if (!dEl) return;
+    const fromR = dEl.getBoundingClientRect();
+    const start = { left: fromR.left + fromR.width*0.28 - 25, top: fromR.top + 8, width: 50, height: 72 };
+    const handR = getSeatAnchorRect(app.mySeat, app.mySeat);
+    const n = Math.min(count, 4);
+    for (let i = 0; i < n; i++){
+      setTimeout(() => {
+        animateFlyCard(null, trumpSuit, start, handR, { duration: 260, scaleStart: 0.8, scaleEnd: 0.9, fadeOut: true });
+      }, i * 55);
+    }
+  }
+
+  /* --- Touch / Pointer Drag & Drop Controller --- */
+  let activeDrag = null;
+
+  function clearDropHighlights(){
+    $('tableCards').classList.remove('drop-attack', 'hover-target');
+    $('transferZone').classList.remove('show', 'hover-target');
+    $('tableCards').querySelectorAll('.pair').forEach(p => p.classList.remove('beatable', 'hover-target'));
+  }
+
+  function startCardDrag(e, cardId, cardEl, vs){
+    if (activeDrag) return;
+    e.preventDefault();
+
+    const canAttack = vs.moves.attackCards.includes(cardId);
+    const defSlots = vs.moves.defendMap[cardId] || [];
+    const canTransfer = vs.moves.transferCards.includes(cardId);
+
+    const rect = cardEl.getBoundingClientRect();
+    const ghost = createCardEl(cardId, vs.trumpSuit, 'drag-ghost');
+    ghost.style.width = rect.width + 'px';
+    ghost.style.height = rect.height + 'px';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    document.body.appendChild(ghost);
+
+    cardEl.classList.add('drag-origin');
+
+    // Highlight valid targets immediately
+    if (canAttack){
+      $('tableCards').classList.add('drop-attack');
+    }
+    if (defSlots.length > 0){
+      $('tableCards').querySelectorAll('.pair').forEach(p => {
+        const s = parseInt(p.dataset.slot, 10);
+        if (defSlots.includes(s)) p.classList.add('beatable');
+      });
+    }
+    if (canTransfer){
+      $('transferZone').classList.add('show');
+    }
+
+    activeDrag = {
+      pointerId: e.pointerId,
+      cardId,
+      cardEl,
+      ghost,
+      vs,
+      canAttack,
+      defSlots,
+      canTransfer,
+      originRect: rect,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      dx: 0,
+      dy: 0,
+      tilt: 0
+    };
+
+    // Slight lift immediately on touch
+    ghost.style.transform = 'translate3d(0,-14px,0) scale(1.12)';
+
+    window.addEventListener('pointermove', onDragMove, { passive: false });
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', onDragCancel);
+  }
+
+  function hitTestDrag(cx, cy){
+    const d = activeDrag;
+    if (!d) return null;
+
+    // 1. Check transfer zone first if transferable
+    if (d.canTransfer){
+      const tz = $('transferZone').getBoundingClientRect();
+      if (tz.width > 0 && cx >= tz.left - 18 && cx <= tz.right + 18 && cy >= tz.top - 18 && cy <= tz.bottom + 18){
+        return { kind: 'TRANSFER', el: $('transferZone') };
+      }
+    }
+
+    // 2. Check specific beatable pair on table
+    if (d.defSlots.length > 0){
+      let bestSlot = null, bestDist = Infinity, bestEl = null;
+      $('tableCards').querySelectorAll('.pair.beatable').forEach(pEl => {
+        const r = pEl.getBoundingClientRect();
+        if (cx >= r.left - 24 && cx <= r.right + 24 && cy >= r.top - 24 && cy <= r.bottom + 24){
+          const dist = Math.hypot(cx - (r.left + r.width/2), cy - (r.top + r.height/2));
+          if (dist < bestDist){
+            bestDist = dist;
+            bestSlot = parseInt(pEl.dataset.slot, 10);
+            bestEl = pEl;
+          }
+        }
+      });
+      if (bestSlot !== null) return { kind: 'DEFEND', slot: bestSlot, el: bestEl };
+    }
+
+    // 3. Check general table area
+    const tr = $('tableArea').getBoundingClientRect();
+    if (cx >= tr.left && cx <= tr.right && cy >= tr.top && cy <= tr.bottom + 24){
+      if (d.canAttack) return { kind: 'ATTACK', el: $('tableCards') };
+      if (d.canTransfer && d.defSlots.length === 0) return { kind: 'TRANSFER', el: $('transferZone') };
+      if (d.defSlots.length === 1) return { kind: 'DEFEND', slot: d.defSlots[0], el: $('tableCards').querySelector(`.pair[data-slot="${d.defSlots[0]}"]`) };
+      if (d.canTransfer) return { kind: 'TRANSFER', el: $('transferZone') };
+    }
+
+    return null;
+  }
+
+  function onDragMove(e){
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    e.preventDefault();
+    const d = activeDrag;
+    const vx = e.clientX - d.lastX;
+    d.lastX = e.clientX;
+    d.dx = e.clientX - d.startX;
+    d.dy = e.clientY - d.startY;
+    d.tilt = Math.max(-14, Math.min(14, d.tilt * 0.7 + vx * 0.65));
+
+    d.ghost.style.transform = `translate3d(${d.dx}px,${d.dy - 14}px,0) rotate(${d.tilt.toFixed(1)}deg) scale(1.12)`;
+
+    // Update hover visual feedback
+    $('tableCards').classList.remove('hover-target');
+    $('transferZone').classList.remove('hover-target');
+    $('tableCards').querySelectorAll('.pair').forEach(p => p.classList.remove('hover-target'));
+
+    const cx = d.originRect.left + d.originRect.width/2 + d.dx;
+    const cy = d.originRect.top + d.originRect.height/2 + d.dy - 14;
+    const hit = hitTestDrag(cx, cy);
+    if (hit && hit.el) hit.el.classList.add('hover-target');
+  }
+
+  function finishDragCleanup(){
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragEnd);
+    window.removeEventListener('pointercancel', onDragCancel);
+    clearDropHighlights();
+  }
+
+  function springBackDrag(){
+    if (!activeDrag) return;
+    const d = activeDrag;
+    activeDrag = null;
+    finishDragCleanup();
+    d.ghost.style.transition = 'transform .22s cubic-bezier(.22,1,.36,1)';
+    d.ghost.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
+    setTimeout(() => {
+      d.ghost.remove();
+      d.cardEl.classList.remove('drag-origin');
+    }, 220);
+  }
+
+  function onDragCancel(e){
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    springBackDrag();
+  }
+
+  function onDragEnd(e){
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    const d = activeDrag;
+    const cx = d.originRect.left + d.originRect.width/2 + d.dx;
+    const cy = d.originRect.top + d.originRect.height/2 + d.dy - 14;
+    const moved = Math.hypot(d.dx, d.dy);
+
+    const hit = moved > 24 ? hitTestDrag(cx, cy) : null;
+    if (!hit){
+      if (moved <= 24){
+        toast(d.canTransfer ? 'Nuvilk kortą ant stalo (arba į „Permesti“ zoną)!' : 'Nuvilk kortą aukštyn ant stalo!');
+      } else if (d.defSlots.length > 1){
+        toast('Nuvilk kortą tiesiai ant kortos, kurią nori numušti.');
+      }
+      springBackDrag();
+      return;
+    }
+
+    // Valid drop! Save drop rect so the landed card smoothly snaps in
+    const dropRect = d.ghost.getBoundingClientRect();
+    app.lastDropRect = { left: dropRect.left, top: dropRect.top, width: dropRect.width, height: dropRect.height };
+    activeDrag = null;
+    finishDragCleanup();
+    d.ghost.remove();
+
+    if (hit.kind === 'ATTACK'){
+      sendPlayerAction({ type: 'ATTACK', card: d.cardId });
+    } else if (hit.kind === 'DEFEND'){
+      sendPlayerAction({ type: 'DEFEND', card: d.cardId, slot: hit.slot });
+    } else if (hit.kind === 'TRANSFER'){
+      sendPlayerAction({ type: 'TRANSFER', card: d.cardId });
+    }
+  }
+
   function renderGame(vs){
     if (!vs) return;
 
-    // Sound on new event
-    if (vs.lastEvent && vs.lastEvent !== app.lastRenderedEvent){
-      if (vs.lastEvent === 'card') SFX.play('card');
-      else if (vs.lastEvent === 'defend') SFX.play('defend');
-      else if (vs.lastEvent === 'bito') SFX.play('bito');
-      else if (vs.lastEvent === 'take') SFX.play('take');
+    const isNewEvent = vs.eventSeq && vs.eventSeq !== app.lastRenderedSeq;
+    const anim = isNewEvent ? vs.lastAnim : null;
+
+    // Pre-render sweep animations for BITO / TAKE before DOM table is cleared
+    if (anim){
+      if (anim.type === 'BITO'){
+        SFX.play('bito');
+        const discR = $('pillDiscard').getBoundingClientRect();
+        animateTableSweep({ left: discR.left, top: discR.top, width: 46, height: 66 }, vs.trumpSuit, true);
+      } else if (anim.type === 'TAKE'){
+        SFX.play('take');
+        animateTableSweep(getSeatAnchorRect(anim.actor, vs.viewerId), vs.trumpSuit, true);
+      } else if (anim.type === 'ATTACK' || anim.type === 'TRANSFER'){
+        SFX.play('card');
+      } else if (anim.type === 'DEFEND'){
+        SFX.play('defend');
+      }
+
+      if (app.prevDeckCount > vs.deckCount && anim.type !== 'DEAL'){
+        animateDeckDeal(app.prevDeckCount - vs.deckCount, vs.trumpSuit);
+      }
+      app.lastRenderedSeq = vs.eventSeq;
     }
-    app.lastRenderedEvent = vs.lastEvent;
+    app.prevDeckCount = vs.deckCount;
 
     // Top bar pills
     $('pillMode').textContent = vs.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis';
@@ -1605,6 +1963,7 @@
       const roleCls = pl.out ? 'out' : (pl.id === vs.attacker ? 'attacker' : (pl.id === vs.defender ? 'defender' : ''));
       const roleTxt = pl.out ? 'Laimėjo ✓' : (pl.id === vs.attacker ? '⚔️ Puola' : (pl.id === vs.defender ? '🛡️ Ginasi' : ''));
       div.className = `opp ${roleCls}`;
+      div.dataset.seat = pl.id;
       div.innerHTML =
         `<div class="avatar">${pl.isAI ? '🤖' : '👤'}</div>` +
         `<div class="oname">${escapeHtml(pl.name)}</div>` +
@@ -1618,12 +1977,10 @@
     deckWrap.innerHTML = '';
     if (vs.deckCount > 0){
       if (vs.trumpCard){
-        const tEl = createCardEl(vs.trumpCard, vs.trumpSuit, 'trump-under');
-        deckWrap.appendChild(tEl);
+        deckWrap.appendChild(createCardEl(vs.trumpCard, vs.trumpSuit, 'trump-under'));
       }
       if (vs.deckCount > 1){
-        const bEl = createCardEl(null, vs.trumpSuit, 'deck-top');
-        deckWrap.appendChild(bEl);
+        deckWrap.appendChild(createCardEl(null, vs.trumpSuit, 'deck-top'));
       }
       const badge = document.createElement('div');
       badge.className = 'deckcount';
@@ -1638,31 +1995,52 @@
     // Table pairs
     const tableEl = $('tableCards');
     tableEl.innerHTML = '';
+    clearDropHighlights();
+
     if (vs.table.length === 0){
       const me = vs.players[vs.viewerId];
       const hint = vs.attacker === vs.viewerId && !me.out
-        ? 'Tavo puolimas! Pasirink kortą iš rankos.'
+        ? 'Tavo puolimas! Nuvilk kortą ant stalo.'
         : 'Stalas tuščias…';
       tableEl.innerHTML = `<div class="table-empty">${hint}</div>`;
     } else {
-      const selSlots = (app.selectedCard && vs.moves.defendMap[app.selectedCard]) || [];
       vs.table.forEach((pair, idx) => {
         const pEl = document.createElement('div');
-        const isBeatable = !pair.defense && selSlots.includes(idx);
-        pEl.className = 'pair' + (isBeatable ? ' beatable' : '');
-        pEl.appendChild(createCardEl(pair.attack, vs.trumpSuit, 'atk dealt'));
+        pEl.className = 'pair';
+        pEl.dataset.slot = idx;
+
+        const isNewAtk = anim && (anim.type === 'ATTACK' || anim.type === 'TRANSFER') && anim.slot === idx;
+        const isNewDef = anim && anim.type === 'DEFEND' && anim.slot === idx;
+
+        const atkEl = createCardEl(pair.attack, vs.trumpSuit, 'atk' + (isNewAtk ? ' land-pop' : ''));
+        pEl.appendChild(atkEl);
         if (pair.defense){
-          pEl.appendChild(createCardEl(pair.defense, vs.trumpSuit, 'def dealt'));
+          const defEl = createCardEl(pair.defense, vs.trumpSuit, 'def' + (isNewDef ? ' land-pop' : ''));
+          pEl.appendChild(defEl);
         }
-        if (isBeatable){
-          const tap = document.createElement('div');
-          tap.className = 'slot-tap';
-          tap.addEventListener('click', () => {
-            sendPlayerAction({ type:'DEFEND', card: app.selectedCard, slot: idx });
-          });
-          pEl.appendChild(tap);
-        }
+        const tap = document.createElement('div');
+        tap.className = 'slot-tap';
+        pEl.appendChild(tap);
         tableEl.appendChild(pEl);
+
+        // Launch flying-card animation from actor (or user drop point) into the newly placed card
+        if (isNewAtk || isNewDef){
+          const targetEl = isNewDef ? pEl.querySelector('.card.def') : atkEl;
+          const fromR = (anim.actor === vs.viewerId && app.lastDropRect)
+            ? app.lastDropRect
+            : getSeatAnchorRect(anim.actor, vs.viewerId);
+          app.lastDropRect = null;
+          requestAnimationFrame(() => {
+            const toR = targetEl.getBoundingClientRect();
+            targetEl.style.visibility = 'hidden';
+            animateFlyCard(anim.card, vs.trumpSuit, fromR, toR, {
+              duration: anim.actor === vs.viewerId ? 170 : 300,
+              rotStart: anim.actor === vs.viewerId ? 0 : -12,
+              rotEnd: isNewDef ? 7 : 0
+            });
+            setTimeout(() => { targetEl.style.visibility = ''; }, anim.actor === vs.viewerId ? 165 : 295);
+          });
+        }
       });
     }
 
@@ -1674,10 +2052,6 @@
     const me = vs.players[vs.viewerId];
     const myHand = (me && me.hand) || [];
 
-    // Clear stale selection
-    if (app.selectedCard && !myHand.includes(app.selectedCard)) app.selectedCard = null;
-
-    // Responsive card overlap so even 12+ cards fit cleanly on phone width
     const vw = Math.min(window.innerWidth - 24, 520);
     const cardW = Math.min(Math.max(window.innerWidth * 0.145, 50), 74);
     let overlap = 6;
@@ -1695,14 +2069,21 @@
       ...Object.keys(vs.moves.defendMap),
       ...vs.moves.transferCards
     ]);
+    const transferSet = new Set(vs.moves.transferCards);
 
     myHand.forEach(cardId => {
       const canPlay = playableSet.has(cardId);
-      const isSel = app.selectedCard === cardId;
-      const cls = (canPlay ? 'playable' : (playableSet.size > 0 ? 'dim' : '')) + (isSel ? ' selected' : '');
+      const canXfer = transferSet.has(cardId);
+      const cls = (canPlay ? 'playable' : (playableSet.size > 0 ? 'dim' : '')) + (canXfer ? ' transferable' : '');
       const el = createCardEl(cardId, vs.trumpSuit, cls);
+      if (canXfer){
+        const tag = document.createElement('div');
+        tag.className = 'xfer-tag';
+        tag.textContent = '↪';
+        el.appendChild(tag);
+      }
       if (canPlay){
-        el.addEventListener('click', () => onCardTap(cardId, vs));
+        el.addEventListener('pointerdown', e => startCardDrag(e, cardId, el, vs));
       }
       handEl.appendChild(el);
     });
@@ -1711,23 +2092,13 @@
     const actEl = $('actions');
     actEl.innerHTML = '';
 
-    // If defender selected a card that can transfer, show prominent "Pervesti" button
-    if (app.selectedCard && vs.moves.transferCards.includes(app.selectedCard)){
-      const btnT = document.createElement('button');
-      btnT.className = 'btn transfer small';
-      btnT.textContent = '↪️ Pervesti';
-      btnT.addEventListener('click', () => sendPlayerAction({ type:'TRANSFER', card: app.selectedCard }));
-      actEl.appendChild(btnT);
-    }
-
-    // If defender selected a card that can defend 1 slot, also offer quick "Mušti" button
-    if (app.selectedCard && vs.moves.defendMap[app.selectedCard] && vs.moves.defendMap[app.selectedCard].length === 1){
-      const slot = vs.moves.defendMap[app.selectedCard][0];
-      const btnD = document.createElement('button');
-      btnD.className = 'btn small';
-      btnD.textContent = '🛡️ Mušti';
-      btnD.addEventListener('click', () => sendPlayerAction({ type:'DEFEND', card: app.selectedCard, slot }));
-      actEl.appendChild(btnD);
+    if (vs.moves.transferCards.length > 0){
+      const hint = document.createElement('div');
+      hint.className = 'pill';
+      hint.style.borderColor = '#38bdf8';
+      hint.style.color = '#bae6fd';
+      hint.textContent = '↪️ Mėlyna korta galima permesti!';
+      actEl.appendChild(hint);
     }
 
     if (vs.moves.canTake){
@@ -1753,35 +2124,6 @@
     }
   }
 
-  function onCardTap(cardId, vs){
-    const canAttack = vs.moves.attackCards.includes(cardId);
-    const defSlots = vs.moves.defendMap[cardId] || [];
-    const canTransfer = vs.moves.transferCards.includes(cardId);
-
-    // Second tap on already-selected card -> execute immediately if unambiguous
-    if (app.selectedCard === cardId){
-      if (canAttack){
-        sendPlayerAction({ type:'ATTACK', card: cardId });
-        return;
-      }
-      if (canTransfer && defSlots.length === 0){
-        sendPlayerAction({ type:'TRANSFER', card: cardId });
-        return;
-      }
-      if (defSlots.length === 1){
-        sendPlayerAction({ type:'DEFEND', card: cardId, slot: defSlots[0] });
-        return;
-      }
-      // Ambiguous (multiple undefended slots or can both transfer & defend) -> keep selected & hint
-      toast(canTransfer ? 'Paspausk „Pervesti“ arba ant stalo kortos, kurią nori mušti.' : 'Paspausk ant paryškintos kortos ant stalo.');
-      return;
-    }
-
-    // First tap: select card
-    app.selectedCard = cardId;
-    renderGame(vs);
-  }
-
   function showGameOver(vs){
     const title = $('goTitle');
     const desc = $('goDesc');
@@ -1792,6 +2134,7 @@
       title.className = 'result-title draw';
       desc.textContent = 'Visi žaidėjai išmetė kortas vienu metu!';
       SFX.play('win');
+      spawnConfetti();
     } else if (vs.loser === vs.viewerId){
       title.textContent = '🤡 Tu esi Durnius!';
       title.className = 'result-title lose';
@@ -1802,6 +2145,7 @@
       title.className = 'result-title win';
       desc.textContent = `Šįkart Durnius yra ${vs.players[vs.loser].name}!`;
       SFX.play('win');
+      spawnConfetti();
     }
 
     list.innerHTML = '';
