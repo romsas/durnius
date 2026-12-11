@@ -1247,11 +1247,19 @@
   <div class="modal">
     <h2>🎨 Pasirink temą</h2>
     <div class="theme-grid" id="themeGrid">
+      <button class="theme-opt" data-theme-id="random">
+        <span class="theme-swatch" style="background:linear-gradient(135deg,#641326,#143d32,#17363c);border-color:#ffd769;">🎲</span>
+        <span class="theme-meta">
+          <span class="theme-name">🎲 Atsitiktinė VIP</span>
+          <span class="theme-desc">Kiekvieną kartą kita atsitiktinė VIP tema (be klasikinės)</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
       <button class="theme-opt" data-theme-id="default">
         <span class="theme-swatch" style="background:radial-gradient(circle at 30% 30%,#0c4532,#052218);border-color:#d4af37;">🍀</span>
         <span class="theme-meta">
-          <span class="theme-name">Klasikinė (dabartinė)</span>
-          <span class="theme-desc">Originalus žalias kazino stalas ir auksas</span>
+          <span class="theme-name">Klasikinė (žalias stalas)</span>
+          <span class="theme-desc">Originalus žalias kazino stalas (tik rankiniu pasirinkimu)</span>
         </span>
         <span class="theme-check">✓</span>
       </button>
@@ -3826,6 +3834,7 @@
     }
 
     const isInitialDeal = !!(anim && anim.type === 'DEAL');
+    if (isInitialDeal && typeof maybeRotateRandomTheme === 'function') maybeRotateRandomTheme();
     const deckDealt = !!(anim && (anim.type === 'BITO' || anim.type === 'TAKE') && app.prevDeckCount > vs.deckCount);
     const prevCountsSnap = app.prevCardCounts;
     const prevHandSnap = isInitialDeal ? new Set() : (app.prevMyHand || new Set());
@@ -4477,6 +4486,7 @@
   $('ovRules').addEventListener('click', e => { if (e.target === $('ovRules')) $('ovRules').classList.remove('active'); });
 
   // Theme switcher (default + VIP Aksomas)
+  const VIP_THEMES = ['vip', 'emerald', 'plum', 'sunset', 'sapphire', 'bordo', 'forest', 'bronze', 'villa'];
   const THEME_COLORS = {
     default: '#052218',
     vip: '#140408',
@@ -4489,19 +4499,39 @@
     bronze: '#140d07',
     villa: '#081417'
   };
-  function applyTheme(themeId){
-    const id = THEME_COLORS[themeId] ? themeId : 'default';
+  let activeThemeMode = 'random';
+  let activeAppliedTheme = null;
+  function pickRandomVipTheme(excludeId){
+    const pool = VIP_THEMES.filter(t => t !== excludeId);
+    return pool[Math.floor(Math.random() * pool.length)] || VIP_THEMES[0];
+  }
+  function setAppliedTheme(id){
+    activeAppliedTheme = id;
     if (id === 'default'){
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', id);
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', THEME_COLORS[id]);
+    if (meta) meta.setAttribute('content', THEME_COLORS[id] || '#140408');
+  }
+  function maybeRotateRandomTheme(){
+    if (activeThemeMode === 'random'){
+      setAppliedTheme(pickRandomVipTheme(activeAppliedTheme));
+    }
+  }
+  function applyTheme(themeId){
+    const mode = (themeId === 'random' || THEME_COLORS[themeId]) ? themeId : 'random';
+    activeThemeMode = mode;
+    if (mode === 'random'){
+      setAppliedTheme(pickRandomVipTheme(activeAppliedTheme));
+    } else {
+      setAppliedTheme(mode);
+    }
     $('themeGrid').querySelectorAll('.theme-opt').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.themeId === id);
+      btn.classList.toggle('active', btn.dataset.themeId === mode);
     });
-    try { localStorage.setItem('durnius_theme', id); } catch(_){}
+    try { localStorage.setItem('durnius_theme_v2', mode); } catch(_){}
   }
   window.setTheme = applyTheme;
   $('btnThemeHome').addEventListener('click', () => $('ovThemes').classList.add('active'));
@@ -4515,9 +4545,9 @@
     });
   });
   try {
-    applyTheme(localStorage.getItem('durnius_theme') || 'default');
+    applyTheme(localStorage.getItem('durnius_theme_v2') || 'random');
   } catch(_){
-    applyTheme('default');
+    applyTheme('random');
   }
 
   $('btnRematch').addEventListener('click', () => {
