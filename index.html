@@ -656,10 +656,18 @@
         <div class="label">Žaisti internetu (2–4 žaidėjai)</div>
         <span class="net-badge" id="netBadge"><span class="dot warn" id="netDot"></span><span id="netTxt">Tikrinama…</span></span>
       </div>
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <div class="label" style="margin:0;">🟢 Aktyvūs kambariai</div>
+        <button class="btn ghost small" id="btnRefreshRooms" style="padding:4px 9px;font-size:11.5px;">🔄 Atnaujinti</button>
+      </div>
+      <div class="seatlist" id="roomsList">
+        <div class="hint">Ieškoma aktyvių kambarių…</div>
+      </div>
+      <div class="divider"></div>
       <div id="joinInline" style="display:flex;flex-direction:column;gap:8px;">
         <input type="text" id="joinCode" class="code" maxlength="4" placeholder="KODAS" autocomplete="off">
-        <button class="btn" id="btnJoin">🔑 Prisijungti prie kambario</button>
-        <div class="hint" id="joinHint">Įvesk 4 simbolių kodą, jei draugas jau sukūrė kambarį.</div>
+        <button class="btn" id="btnJoin">🔑 Prisijungti su kodu</button>
+        <div class="hint" id="joinHint">Pasirink kambarį viršuje arba įvesk 4 simbolių kodą.</div>
       </div>
       <div class="divider"></div>
       <button class="btn ghost" id="btnHost">🏠 Sukurti naują kambarį</button>
@@ -1883,7 +1891,9 @@
     gameOverShown: false,
     toxicMode: true,
     lastLoserClientId: null,
-    roastTimer: null
+    roastTimer: null,
+    roomHeartbeatTimer: null,
+    roomsPollTimer: null
   };
 
   function getClientId(){
@@ -2184,7 +2194,111 @@
     return s;
   }
 
+  function publishHostRoom(){
+    if (app.role !== 'host' || !app.roomCode) return;
+    const isPlaying = !!(app.gameState && app.gameState.phase === 'playing');
+    const maxP = parseInt(getSegVal('hostPlayers'), 10) || 2;
+    const hostName = (app.lobbyPlayers[0] && app.lobbyPlayers[0].name) || (app.auth && app.auth.name) || 'Žaidėjas';
+    const payload = {
+      code: app.roomCode,
+      hostName,
+      playersCount: isPlaying ? app.gameState.players.length : Math.max(1, app.lobbyPlayers.length),
+      maxPlayers: maxP,
+      mode: getSegVal('hostMode') || 'transfer',
+      deckSize: parseInt(getSegVal('hostDeck'), 10) || 36,
+      fillBots: getSegVal('hostBots') === 'yes',
+      status: isPlaying ? 'playing' : 'lobby'
+    };
+    fetch(API_BASE + '/api/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  }
+
+  function unpublishHostRoom(code){
+    if (!code) return;
+    const body = JSON.stringify({ code });
+    try {
+      if (navigator.sendBeacon){
+        navigator.sendBeacon(API_BASE + '/api/rooms/remove', new Blob([body], { type: 'application/json' }));
+        return;
+      }
+    } catch(_){}
+    fetch(API_BASE + '/api/rooms/remove', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive: true
+    }).catch(() => {});
+  }
+
+  async function loadActiveRooms(){
+    const list = $('roomsList');
+    if (!list) return;
+    try {
+      const res = await fetch(API_BASE + '/api/rooms', { cache: 'no-store' });
+      const data = await res.json();
+      if (!data || !data.ok) throw new Error('err');
+      const rooms = data.rooms || [];
+      list.innerHTML = '';
+      if (rooms.length === 0){
+        list.innerHTML = '<div class="hint">Šiuo metu aktyvių kambarių nėra. Sukurk naują!</div>';
+        return;
+      }
+      rooms.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'seat';
+        div.style.gap = '8px';
+        const modeTxt = r.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis';
+        const info = `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;">` +
+          `<span style="font-weight:800;font-size:13.5px;">👑 ${escapeHtml(r.hostName)} <span style="color:var(--gold-bright);">(${escapeHtml(r.code)})</span></span>` +
+          `<span style="font-size:11px;color:#9fc4b0;">${r.playersCount}/${r.maxPlayers} ž. • ${modeTxt} • ${r.deckSize} k.</span>` +
+        `</div>`;
+        if (r.status === 'playing'){
+          div.innerHTML = info + `<span class="tag" style="color:#fde047;">🎮 Vyksta</span>`;
+        } else if (r.playersCount >= r.maxPlayers){
+          div.innerHTML = info + `<span class="tag">🔒 Pilnas</span>`;
+        } else {
+          div.innerHTML = info;
+          const btn = document.createElement('button');
+          btn.className = 'btn small';
+          btn.style.padding = '6px 12px';
+          btn.style.fontSize = '12px';
+          btn.textContent = 'Prisijungti';
+          btn.addEventListener('click', () => joinOnlineRoom(r.code));
+          div.appendChild(btn);
+        }
+        list.appendChild(div);
+      });
+    } catch(_){
+      list.innerHTML = '<div class="hint">Kambarių sąrašas laikinai nepasiekiamas – naudok kodą apačioje.</div>';
+    }
+  }
+
+  function stopRoomsPolling(){
+    clearInterval(app.roomsPollTimer);
+    app.roomsPollTimer = null;
+  }
+
+  function startRoomsPolling(){
+    stopRoomsPolling();
+    loadActiveRooms();
+    app.roomsPollTimer = setInterval(() => {
+      if (openHomeMode === 'online' && screens.home.classList.contains('active')){
+        loadActiveRooms();
+      } else {
+        stopRoomsPolling();
+      }
+    }, 4000);
+  }
+
   function cleanupNetwork(){
+    if (app.role === 'host' && app.roomCode){
+      unpublishHostRoom(app.roomCode);
+    }
+    clearInterval(app.roomHeartbeatTimer);
+    app.roomHeartbeatTimer = null;
     clearTimeout(app.aiTimer);
     clearTimeout(app.reconnectTimer);
     app.reconnectTimer = null;
@@ -2281,6 +2395,9 @@
       $('hostNetTxt').textContent = 'Online';
       $('hostHint').textContent = 'Kambarys paruoštas! Nusiųsk kodą arba nuorodą draugams.';
       $('hostHint').className = 'hint ok';
+      publishHostRoom();
+      clearInterval(app.roomHeartbeatTimer);
+      app.roomHeartbeatTimer = setInterval(publishHostRoom, 10000);
     });
 
     peer.on('disconnected', () => {
@@ -2424,6 +2541,7 @@
     for (const entry of app.guestConns.values()){
       try { entry.conn.send(payload); } catch(_){}
     }
+    publishHostRoom();
   }
 
   function returnHostToLobby(){
@@ -2521,6 +2639,7 @@
     resetTurnDeadline();
     $('ovGameOver').classList.remove('active');
     showScreen('game');
+    publishHostRoom();
     syncAndRender();
     scheduleAI();
   }
@@ -3616,9 +3735,15 @@
     $('panelBots').style.display = openHomeMode === 'bots' ? 'flex' : 'none';
     $('btnModeOnline').className = openHomeMode === 'online' ? 'btn' : 'btn ghost';
     $('btnModeBots').className = openHomeMode === 'bots' ? 'btn' : 'btn ghost';
+    if (openHomeMode === 'online') startRoomsPolling();
+    else stopRoomsPolling();
   }
   $('btnModeOnline').addEventListener('click', () => selectHomeMode('online'));
   $('btnModeBots').addEventListener('click', () => selectHomeMode('bots'));
+  $('btnRefreshRooms').addEventListener('click', loadActiveRooms);
+  window.addEventListener('pagehide', () => {
+    if (app.role === 'host' && app.roomCode) unpublishHostRoom(app.roomCode);
+  });
 
   $('btnSolo').addEventListener('click', startSolo);
   $('btnHost').addEventListener('click', createOnlineRoom);
