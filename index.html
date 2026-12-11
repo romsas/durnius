@@ -482,9 +482,24 @@
     margin-left:var(--overlap, 4px);
     transform:translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
     transform-origin:bottom center;
+    touch-action:none;
   }
   #hand .card.playable{
     transform:translateY(calc(var(--fan-y, 0px) - 7px)) rotate(var(--fan-rot, 0deg));
+  }
+  #hand .card.peeking{
+    z-index:80!important;
+    transform:translateY(calc(var(--fan-y, 0px) - 34px)) scale(1.26) rotate(0deg)!important;
+    box-shadow:0 16px 32px rgba(0,0,0,.72), 0 0 0 2.5px var(--gold-bright)!important;
+    filter:none!important;
+  }
+  @media (hover: hover){
+    #hand .card:hover{
+      z-index:60;
+      transform:translateY(calc(var(--fan-y, 0px) - 24px)) scale(1.18) rotate(0deg);
+      box-shadow:0 12px 24px rgba(0,0,0,.62), 0 0 0 2px var(--gold-bright);
+      filter:none;
+    }
   }
   #hand .card:first-child{margin-left:0;}
 
@@ -3020,8 +3035,85 @@
     }
   }
 
-  /* --- Touch / Pointer Drag & Drop Controller --- */
+  /* --- Touch / Pointer Hand Peek + Drag & Drop Controller --- */
   let activeDrag = null;
+  let activePeek = null;
+
+  function cancelHandPeek(){
+    if (!activePeek) return;
+    const pk = activePeek;
+    activePeek = null;
+    if (pk.currentEl) pk.currentEl.classList.remove('peeking');
+    window.removeEventListener('pointermove', onPeekMove);
+    window.removeEventListener('pointerup', onPeekEnd);
+    window.removeEventListener('pointercancel', onPeekEnd);
+  }
+
+  function findHandCardAtX(clientX){
+    const cards = Array.from($('hand').querySelectorAll('.card'));
+    if (!cards.length) return null;
+    // Check from rightmost (topmost z-order in fan) to leftmost using non-scaled layout slots
+    for (let i = cards.length - 1; i >= 0; i--){
+      const r = cards[i].getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right) return cards[i];
+    }
+    // Fallback to nearest card horizontally
+    let best = cards[0], bestDist = Infinity;
+    for (const c of cards){
+      const r = c.getBoundingClientRect();
+      const d = Math.abs(clientX - (r.left + r.width / 2));
+      if (d < bestDist){ bestDist = d; best = c; }
+    }
+    return best;
+  }
+
+  function startHandPeek(e, cardId, cardEl, vs){
+    if (activeDrag) cancelActiveDragImmediate();
+    cancelHandPeek();
+    e.preventDefault();
+    cardEl.classList.add('peeking');
+    activePeek = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      currentEl: cardEl,
+      currentCardId: cardId,
+      vs
+    };
+    window.addEventListener('pointermove', onPeekMove, { passive: false });
+    window.addEventListener('pointerup', onPeekEnd);
+    window.addEventListener('pointercancel', onPeekEnd);
+  }
+
+  function onPeekMove(e){
+    if (!activePeek || e.pointerId !== activePeek.pointerId) return;
+    e.preventDefault();
+    const pk = activePeek;
+    const dyUp = pk.startY - e.clientY;
+    // Pull upward -> smoothly promote into real drag-and-drop if card is playable
+    if (dyUp >= 24 && pk.currentEl && pk.currentEl.dataset.playable === '1'){
+      const el = pk.currentEl;
+      const cid = pk.currentCardId;
+      const vs = pk.vs;
+      cancelHandPeek();
+      startCardDrag(e, cid, el, vs);
+      return;
+    }
+    // Scrub horizontally across hand -> highlight & magnify card under finger
+    const hit = findHandCardAtX(e.clientX);
+    if (hit && hit !== pk.currentEl && hit.dataset.card){
+      if (pk.currentEl) pk.currentEl.classList.remove('peeking');
+      hit.classList.add('peeking');
+      pk.currentEl = hit;
+      pk.currentCardId = hit.dataset.card;
+      pk.startY = e.clientY;
+    }
+  }
+
+  function onPeekEnd(e){
+    if (!activePeek || (e && e.pointerId !== activePeek.pointerId)) return;
+    cancelHandPeek();
+  }
 
   function clearDropHighlights(){
     $('tableCards').classList.remove('drop-attack', 'hover-target');
@@ -3030,6 +3122,7 @@
   }
 
   function cancelActiveDragImmediate(){
+    cancelHandPeek();
     if (activeDrag){
       const d = activeDrag;
       activeDrag = null;
@@ -3469,9 +3562,8 @@
         tag.textContent = '↪';
         el.appendChild(tag);
       }
-      if (canPlay){
-        el.addEventListener('pointerdown', e => startCardDrag(e, cardId, el, vs));
-      }
+      el.dataset.playable = canPlay ? '1' : '0';
+      el.addEventListener('pointerdown', e => startHandPeek(e, cardId, el, vs));
       handEl.appendChild(el);
       if (animateMyDeal && !prevHandSnap.has(cardId)){
         newlyDealtEls.push(el);
