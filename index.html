@@ -848,7 +848,6 @@
     </div>
     <div id="testBar" style="display:flex;gap:6px;justify-content:center;flex-shrink:0;">
       <button class="btn ghost small" id="btnTestLose" style="padding:5px 10px;font-size:12px;">🏳️ Pasiduoti</button>
-      <button class="btn ghost small" id="btnTestWin" style="padding:5px 10px;font-size:12px;">🏆 Laimėti (test)</button>
     </div>
     <div id="tableCards"></div>
     <div id="transferZone">↪️ Tempkit čia, kad permestumėte kitam</div>
@@ -3879,23 +3878,6 @@
     st.loserJoke = pickLoserJoke();
     let ord = 1;
     st.players.forEach(p => { p.out = p.id !== app.mySeat; p.finishOrder = p.id === app.mySeat ? null : ord++; });
-    st.statusText = `Žaidimas baigtas! Durnius – ${st.players[st.loser].name}!`;
-    syncAndRender();
-  });
-
-  $('btnTestWin').addEventListener('click', () => {
-    if (!app.gameState || app.role === 'guest') return;
-    clearTimeout(app.aiTimer);
-    const st = app.gameState;
-    const loserId = (app.mySeat + 1) % st.players.length;
-    st.phase = 'gameover';
-    st.loser = loserId;
-    st.loserJoke = pickLoserJoke();
-    let ord = 2;
-    st.players.forEach(p => {
-      p.out = p.id !== loserId;
-      p.finishOrder = p.id === app.mySeat ? 1 : (p.id === loserId ? null : ord++);
-    });
     st.statusText = `Žaidimas baigtas! Durnius – ${st.players[st.loser].name}!`;
     syncAndRender();
   });
