@@ -700,6 +700,41 @@
     background:#1a050b url('./themes/vip-back.jpg') center/cover no-repeat;
     border:1.5px solid var(--gold);
   }
+
+  /* --- 💚 VIP SMARAGDAS --- */
+  html[data-theme="emerald"]{
+    --felt1:#143d32; --felt2:#071713;
+    --gold:#dfc06b; --gold-bright:#ffe498; --gold-dim:#9f8540;
+    background-color:#071713;
+  }
+  html[data-theme="emerald"] body{
+    background:#071713 radial-gradient(ellipse at 50% 30%, var(--felt1) 0%, var(--felt2) 78%);
+  }
+  html[data-theme="emerald"] .panel,
+  html[data-theme="emerald"] .modal{
+    background:linear-gradient(180deg, rgba(18,54,44,.94) 0%, rgba(7,23,19,.97) 100%);
+    border-color:rgba(223,192,107,.48);
+  }
+  html[data-theme="emerald"] .overlay{background:rgba(5,16,13,.85);}
+  html[data-theme="emerald"] .opp:not(.shame-loser){
+    background:rgba(12,38,31,.68); border-color:rgba(223,192,107,.32);
+  }
+  html[data-theme="emerald"] .opp .avatar{
+    background:linear-gradient(180deg,#1c5445,#0a241d); border-color:var(--gold);
+  }
+  html[data-theme="emerald"] .subtitle,
+  html[data-theme="emerald"] .label,
+  html[data-theme="emerald"] .hint:not(.err):not(.ok),
+  html[data-theme="emerald"] .opp .orole{color:#cde2da;}
+  html[data-theme="emerald"] .card.back:not(.shame){
+    background:#09201a url('./themes/emerald-back.jpg') center/cover no-repeat;
+    border:2px solid var(--gold-bright);
+    box-shadow:0 3px 10px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,228,152,.45);
+  }
+  html[data-theme="emerald"] .mini-card:not(.shame){
+    background:#09201a url('./themes/emerald-back.jpg') center/cover no-repeat;
+    border:1.5px solid var(--gold);
+  }
 </style>
 </head>
 <body>
@@ -962,6 +997,14 @@
         <span class="theme-meta">
           <span class="theme-name">🔥 VIP Aksomas</span>
           <span class="theme-desc">Tamsus bordo aksomas, auksas ir VIP kortų nugarėlės</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="emerald">
+        <span class="theme-swatch" style="background:#09201a url('./themes/emerald-back.jpg') center/cover no-repeat;border-color:#ffe498;"></span>
+        <span class="theme-meta">
+          <span class="theme-name">💚 VIP Smaragdas</span>
+          <span class="theme-desc">Smaragdinis aksomas, šampano auksas ir VIP nugarėlės</span>
         </span>
         <span class="theme-check">✓</span>
       </button>
@@ -4117,7 +4160,8 @@
   // Theme switcher (default + VIP Aksomas)
   const THEME_COLORS = {
     default: '#052218',
-    vip: '#140408'
+    vip: '#140408',
+    emerald: '#071713'
   };
   function applyTheme(themeId){
     const id = THEME_COLORS[themeId] ? themeId : 'default';
