@@ -1811,9 +1811,14 @@
     game: $('scr-game')
   };
 
+  let openHomeMode = null;
+
   function showScreen(key){
     Object.values(screens).forEach(el => el.classList.remove('active'));
     screens[key].classList.add('active');
+    if (key === 'home' && openHomeMode === 'online'){
+      startRoomsPolling();
+    }
   }
 
   let toastTimer = null;
@@ -2223,12 +2228,14 @@
 
   function publishHostRoom(){
     if (app.role !== 'host' || !app.roomCode) return;
+    if (!app.peer || app.peer.destroyed || app.peer.disconnected || !app.peer.open) return;
     const isPlaying = !!(app.gameState && app.gameState.phase === 'playing');
     const maxP = parseInt(getSegVal('hostPlayers'), 10) || 2;
     const hostName = (app.lobbyPlayers[0] && app.lobbyPlayers[0].name) || (app.auth && app.auth.name) || 'Žaidėjas';
     const payload = {
       code: app.roomCode,
       hostName,
+      hostClientId: getClientId(),
       playersCount: isPlaying ? app.gameState.players.length : Math.max(1, app.lobbyPlayers.length),
       maxPlayers: maxP,
       mode: getSegVal('hostMode') || 'transfer',
@@ -2238,7 +2245,7 @@
     };
     fetch(API_BASE + '/api/rooms', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(payload)
     }).catch(() => {});
   }
@@ -2246,15 +2253,9 @@
   function unpublishHostRoom(code){
     if (!code) return;
     const body = JSON.stringify({ code });
-    try {
-      if (navigator.sendBeacon){
-        navigator.sendBeacon(API_BASE + '/api/rooms/remove', new Blob([body], { type: 'application/json' }));
-        return;
-      }
-    } catch(_){}
     fetch(API_BASE + '/api/rooms/remove', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body,
       keepalive: true
     }).catch(() => {});
@@ -2427,7 +2428,7 @@
       $('hostHint').className = 'hint ok';
       publishHostRoom();
       clearInterval(app.roomHeartbeatTimer);
-      app.roomHeartbeatTimer = setInterval(publishHostRoom, 10000);
+      app.roomHeartbeatTimer = setInterval(publishHostRoom, 7000);
     });
 
     peer.on('disconnected', () => {
@@ -2700,12 +2701,13 @@
     const peer = new Peer(undefined, PEER_CONFIG);
     app.peer = peer;
 
+    let joinTimeout = null;
     peer.on('open', () => {
       if (app.peer !== peer) return;
       const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
       app.hostConn = conn;
 
-      const timeout = setTimeout(() => {
+      joinTimeout = setTimeout(() => {
         if (!conn.open && app.peer === peer){
           if (isAutoRetry && app.reconnectAttempts < 10){
             app.reconnectAttempts++;
@@ -2716,16 +2718,15 @@
           }
           $('joinHint').textContent = `Nepavyko rasti kambario „${code}“. Patikrink kodą.`;
           $('joinHint').className = 'hint err';
+          unpublishHostRoom(code);
           cleanupNetwork();
           showScreen('home');
-          $('reconnectTxt').textContent = `Grįžti į kambarį ${code}?`;
-          $('reconnectBar').style.display = 'flex';
-          $('reconnectBar').dataset.room = code;
+          setTimeout(loadActiveRooms, 250);
         }
       }, isAutoRetry ? 2000 : 9000);
 
       conn.on('open', () => {
-        clearTimeout(timeout);
+        clearTimeout(joinTimeout);
         clearTimeout(app.reconnectTimer);
         app.reconnectAttempts = 0;
         try { sessionStorage.setItem('durnius_last_room', code); } catch(_){}
@@ -2740,7 +2741,7 @@
       conn.on('data', msg => handleGuestIncoming(msg));
 
       conn.on('close', () => {
-        clearTimeout(timeout);
+        clearTimeout(joinTimeout);
         const prevRoom = app.roomCode;
         if (!prevRoom || app.role !== 'guest') return;
         if ((app.reconnectAttempts || 0) < 10){
@@ -2763,14 +2764,32 @@
       });
 
       conn.on('error', () => {
-        clearTimeout(timeout);
+        clearTimeout(joinTimeout);
         $('joinHint').textContent = 'Nepavyko prisijungti prie kambario.';
         $('joinHint').className = 'hint err';
       });
     });
 
     peer.on('error', err => {
-      $('joinHint').textContent = 'Ryšio klaida: ' + (err.type === 'peer-unavailable' ? `Kambarys „${code}“ nerastas.` : err.type);
+      if (app.peer !== peer) return;
+      clearTimeout(joinTimeout);
+      if (err.type === 'peer-unavailable'){
+        if (isAutoRetry && app.reconnectAttempts < 10){
+          app.reconnectAttempts++;
+          $('guestNetDot').className = 'dot warn';
+          $('guestNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
+          app.reconnectTimer = setTimeout(() => joinOnlineRoom(code, true), 2000);
+          return;
+        }
+        $('joinHint').textContent = `Kambarys „${code}“ jau nebeegzistuoja – sąrašas atnaujintas.`;
+        $('joinHint').className = 'hint err';
+        unpublishHostRoom(code);
+        cleanupNetwork();
+        showScreen('home');
+        setTimeout(loadActiveRooms, 250);
+        return;
+      }
+      $('joinHint').textContent = 'Ryšio klaida: ' + err.type;
       $('joinHint').className = 'hint err';
     });
   }
@@ -3860,7 +3879,6 @@
     if (rc) joinOnlineRoom(rc);
   });
 
-  let openHomeMode = null;
   function selectHomeMode(mode){
     openHomeMode = (openHomeMode === mode) ? null : mode;
     $('panelOnline').style.display = openHomeMode === 'online' ? 'flex' : 'none';
