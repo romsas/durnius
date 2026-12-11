@@ -1907,41 +1907,8 @@
     lastLoserClientId: null,
     roastTimer: null,
     roomHeartbeatTimer: null,
-    roomsPollTimer: null,
-    roomEpoch: 0,
-    hostBackup: null
+    roomsPollTimer: null
   };
-
-  function roomPeerId(code, epoch=0){
-    return epoch > 0 ? `${PEER_PREFIX}${code}-m${epoch}` : `${PEER_PREFIX}${code}`;
-  }
-
-  function setSegVal(segId, val){
-    const seg = $(segId);
-    if (!seg) return;
-    seg.querySelectorAll('button').forEach(b => {
-      b.classList.toggle('on', String(b.dataset.v) === String(val));
-    });
-  }
-
-  function buildHostBackup(){
-    if (app.role !== 'host' || !app.roomCode) return null;
-    return {
-      epoch: app.roomEpoch || 0,
-      hostClientId: getClientId(),
-      settings: {
-        maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 2,
-        mode: getSegVal('hostMode') || 'transfer',
-        deckSize: parseInt(getSegVal('hostDeck'), 10) || 36,
-        fillBots: getSegVal('hostBots') === 'yes',
-        turnTimerSec: app.turnTimerSec || 0
-      },
-      lobbyPlayers: app.lobbyPlayers.map(p => ({ name: p.name, isHost: !!p.isHost, clientId: p.clientId })),
-      gameState: app.gameState ? JSON.parse(JSON.stringify(app.gameState)) : null,
-      sessionScores: app.sessionScores || {},
-      lastLoserClientId: app.lastLoserClientId || null
-    };
-  }
 
   function getClientId(){
     if (app.clientId) return app.clientId;
@@ -2254,8 +2221,7 @@
       mode: getSegVal('hostMode') || 'transfer',
       deckSize: parseInt(getSegVal('hostDeck'), 10) || 36,
       fillBots: getSegVal('hostBots') === 'yes',
-      status: isPlaying ? 'playing' : 'lobby',
-      epoch: app.roomEpoch || 0
+      status: isPlaying ? 'playing' : 'lobby'
     };
     fetch(API_BASE + '/api/rooms', {
       method: 'POST',
@@ -2310,13 +2276,13 @@
         } else {
           div.innerHTML = info;
           div.style.cursor = 'pointer';
-          div.addEventListener('click', () => joinOnlineRoom(r.code, false, r.epoch || 0));
+          div.addEventListener('click', () => joinOnlineRoom(r.code));
           const btn = document.createElement('button');
           btn.className = 'btn small';
           btn.style.padding = '6px 12px';
           btn.style.fontSize = '12px';
           btn.textContent = 'Prisijungti';
-          btn.addEventListener('click', ev => { ev.stopPropagation(); joinOnlineRoom(r.code, false, r.epoch || 0); });
+          btn.addEventListener('click', ev => { ev.stopPropagation(); joinOnlineRoom(r.code); });
           div.appendChild(btn);
         }
         list.appendChild(div);
@@ -2344,8 +2310,8 @@
     }, 4000);
   }
 
-  function cleanupNetwork(keepMigrationState=false){
-    if (app.role === 'host' && app.roomCode && !keepMigrationState){
+  function cleanupNetwork(){
+    if (app.role === 'host' && app.roomCode){
       unpublishHostRoom(app.roomCode);
     }
     clearInterval(app.roomHeartbeatTimer);
@@ -2354,16 +2320,12 @@
     clearTimeout(app.reconnectTimer);
     app.reconnectTimer = null;
     app.reconnectAttempts = 0;
-    if (!keepMigrationState){
-      app.roomCode = null;
-      app.roomEpoch = 0;
-      app.hostBackup = null;
-    }
+    app.roomCode = null;
     if (app.hostConn){ try { app.hostConn.close(); } catch(_){} app.hostConn = null; }
     for (const entry of app.guestConns.values()){ try { entry.conn.close(); } catch(_){} }
     app.guestConns.clear();
     if (app.peer){ try { app.peer.destroy(); } catch(_){} app.peer = null; }
-    if (!keepMigrationState) app.lobbyPlayers = [];
+    app.lobbyPlayers = [];
   }
 
   /* --- Solo Game --- */
@@ -2490,9 +2452,9 @@
       const gName = String(msg.name || 'Svečias').trim().slice(0, 16) || 'Svečias';
       const gCid = String(msg.clientId || conn.peer).slice(0, 32);
 
-      // Reconnect check: if game is running or just finished and this clientId belongs to an existing seat, restore them!
-      if (app.gameState && (app.gameState.phase === 'playing' || app.gameState.phase === 'gameover')){
-        const seatPl = app.gameState.players.find(pl => pl.clientId === gCid && pl.id !== app.mySeat);
+      // Reconnect check: if game is running and this clientId belongs to an existing seat, restore them!
+      if (app.gameState && app.gameState.phase === 'playing'){
+        const seatPl = app.gameState.players.find(pl => pl.clientId === gCid && pl.id !== 0);
         if (seatPl){
           seatPl.isAI = false;
           seatPl.name = gName;
@@ -2504,22 +2466,12 @@
             lp.peerId = conn.peer;
             lp.name = gName;
           }
-          toast(`🔄 ${gName} prisijungė į partiją!`);
+          toast(`🔄 ${gName} grįžo į partiją!`);
           syncAndRender();
           return;
         }
         conn.send({ type:'ERROR', message:'Žaidimas šiame kambaryje jau vyksta.' });
         setTimeout(() => conn.close(), 300);
-        return;
-      }
-
-      const existingLp = app.lobbyPlayers.find(p => p.clientId === gCid && !p.isHost);
-      if (existingLp){
-        existingLp.peerId = conn.peer;
-        existingLp.name = gName;
-        app.guestConns.set(conn.peer, { conn, name: gName, seat: -1, clientId: gCid });
-        renderHostLobby();
-        broadcastLobby();
         return;
       }
 
@@ -2601,8 +2553,7 @@
       maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 2,
       fillBots: getSegVal('hostBots') === 'yes',
       returnToLobby: !!returnToLobby,
-      players: app.lobbyPlayers.map(p => ({ name: p.name, isHost: p.isHost })),
-      backup: buildHostBackup()
+      players: app.lobbyPlayers.map(p => ({ name: p.name, isHost: p.isHost }))
     };
     for (const entry of app.guestConns.values()){
       try { entry.conn.send(payload); } catch(_){}
@@ -2710,146 +2661,8 @@
     scheduleAI();
   }
 
-  /* --- Automatic Host Migration (when Host drops) --- */
-  function promoteSelfToHost(code, newEpoch, bk){
-    const myName = requireMyName() || (app.auth && app.auth.name) || 'Žaidėjas';
-    const myCid = getClientId();
-    cleanupNetwork(true);
-
-    app.role = 'host';
-    app.roomCode = code;
-    app.roomEpoch = newEpoch;
-    app.sessionScores = bk.sessionScores || {};
-    app.lastLoserClientId = bk.lastLoserClientId || app.lastLoserClientId || null;
-
-    const st = bk.settings || {};
-    setSegVal('hostPlayers', st.maxPlayers || 2);
-    setSegVal('hostMode', st.mode || 'transfer');
-    setSegVal('hostDeck', st.deckSize || 36);
-    setSegVal('hostBots', st.fillBots ? 'yes' : 'no');
-    setSegVal('hostTimer', st.turnTimerSec || 0);
-    app.turnTimerSec = st.turnTimerSec || 0;
-
-    // Rebuild lobbyPlayers with self as Host (remove dead old host from lobby; they can reconnect later)
-    const others = (bk.lobbyPlayers || []).filter(p => p.clientId !== myCid && p.clientId !== bk.hostClientId);
-    app.lobbyPlayers = [
-      { name: myName, isHost: true, peerId: 'HOST', clientId: myCid },
-      ...others.map(p => ({ name: p.name, isHost: false, peerId: 'PENDING_' + p.clientId, clientId: p.clientId }))
-    ];
-
-    $('hostCode').textContent = code;
-    $('hostNetDot').className = 'dot warn';
-    $('hostNetTxt').textContent = 'Perimamas…';
-
-    const peer = new Peer(roomPeerId(code, newEpoch), PEER_CONFIG);
-    app.peer = peer;
-
-    if (bk.gameState){
-      app.gameState = JSON.parse(JSON.stringify(bk.gameState));
-      const myPl = app.gameState.players.find(pl => pl.clientId === myCid);
-      app.mySeat = myPl ? myPl.id : 0;
-      // Hand over dead host's seat to AI until they reconnect
-      const oldHostPl = app.gameState.players.find(pl => pl.clientId === bk.hostClientId);
-      if (oldHostPl && oldHostPl.id !== app.mySeat){
-        oldHostPl.isAI = true;
-        if (!oldHostPl.name.includes('(AI)')) oldHostPl.name = oldHostPl.name + ' (AI)';
-      }
-      app.gameOverShown = (app.gameState.phase === 'gameover');
-      showScreen('game');
-      syncAndRender();
-      toast('👑 Tu tapai nauju kambario kūrėju! Žaidimas tęsiamas.');
-    } else {
-      app.mySeat = 0;
-      app.gameState = null;
-      showScreen('host');
-      renderHostLobby();
-      toast('👑 Tu tapai nauju kambario kūrėju!');
-    }
-
-    peer.on('open', () => {
-      clearTimeout(app.reconnectTimer);
-      app.reconnectAttempts = 0;
-      $('hostNetDot').className = 'dot on';
-      $('hostNetTxt').textContent = 'Online';
-      $('hostHint').textContent = 'Perėmei kambario valdymą! Likę žaidėjai prisijungia automatiškai.';
-      $('hostHint').className = 'hint ok';
-      publishHostRoom();
-      clearInterval(app.roomHeartbeatTimer);
-      app.roomHeartbeatTimer = setInterval(publishHostRoom, 10000);
-      if (app.gameState && app.gameState.phase === 'playing'){
-        // Give other guests ~2.5s to reconnect before AI acts
-        clearTimeout(app.aiTimer);
-        app.aiTimer = setTimeout(() => scheduleAI(), 2500);
-      }
-    });
-
-    peer.on('disconnected', () => {
-      if (app.role !== 'host' || app.peer !== peer || peer.destroyed) return;
-      app.reconnectTimer = setTimeout(() => {
-        if (app.role === 'host' && app.peer === peer && !peer.destroyed){
-          try { peer.reconnect(); } catch(_){}
-        }
-      }, 2000);
-    });
-
-    peer.on('error', err => {
-      if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(err.type)){
-        app.reconnectTimer = setTimeout(() => {
-          if (app.role === 'host' && app.peer === peer && !peer.destroyed){
-            try { peer.reconnect(); } catch(_){}
-          }
-        }, 2000);
-      }
-    });
-
-    peer.on('connection', conn => {
-      conn.on('data', msg => handleHostIncoming(conn, msg));
-      conn.on('close', () => handleGuestDisconnect(conn.peer));
-      conn.on('error', () => handleGuestDisconnect(conn.peer));
-    });
-  }
-
-  function attemptHostMigration(code){
-    const bk = app.hostBackup;
-    if (!bk) return false;
-    const myCid = getClientId();
-    let candidates = [];
-    if (bk.gameState && (bk.gameState.phase === 'playing' || bk.gameState.phase === 'gameover')){
-      candidates = bk.gameState.players
-        .filter(pl => !pl.isAI && pl.clientId && pl.clientId !== bk.hostClientId)
-        .map(pl => ({ clientId: pl.clientId, name: pl.name }));
-    } else {
-      candidates = (bk.lobbyPlayers || [])
-        .filter(p => p.clientId && p.clientId !== bk.hostClientId)
-        .map(p => ({ clientId: p.clientId, name: p.name }));
-    }
-    if (candidates.length === 0) return false;
-
-    const nextHost = candidates[0];
-    const newEpoch = (bk.epoch || 0) + 1;
-
-    if (nextHost.clientId === myCid){
-      promoteSelfToHost(code, newEpoch, bk);
-      return true;
-    }
-
-    // Another human is next host -> update local backup & reconnect to new epoch
-    app.roomEpoch = newEpoch;
-    bk.epoch = newEpoch;
-    bk.hostClientId = nextHost.clientId;
-    app.reconnectAttempts = 0;
-    toast(`👑 Naujas kambario kūrėjas: ${nextHost.name}! Jungiamasi…`);
-    clearTimeout(app.reconnectTimer);
-    app.reconnectTimer = setTimeout(() => {
-      if (app.role === 'guest' && app.roomCode === code){
-        joinOnlineRoom(code, true, newEpoch);
-      }
-    }, 1100);
-    return true;
-  }
-
   /* --- Guest Join Online Room --- */
-  function joinOnlineRoom(rawCode, isAutoRetry=false, epoch=0){
+  function joinOnlineRoom(rawCode, isAutoRetry=false){
     const myName = requireMyName();
     if (!myName) return;
     const code = (rawCode || $('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -2864,11 +2677,9 @@
     }
 
     const prevAttempts = isAutoRetry ? (app.reconnectAttempts || 0) : 0;
-    const targetEpoch = isAutoRetry ? (epoch || app.roomEpoch || 0) : (epoch || 0);
-    cleanupNetwork(isAutoRetry);
+    cleanupNetwork();
     app.role = 'guest';
     app.roomCode = code;
-    app.roomEpoch = targetEpoch;
     app.reconnectAttempts = prevAttempts;
     $('joinHint').textContent = `Jungiamasi prie kambario ${code}…`;
     $('joinHint').className = 'hint';
@@ -2878,22 +2689,17 @@
 
     peer.on('open', () => {
       if (app.peer !== peer) return;
-      const conn = peer.connect(roomPeerId(code, targetEpoch), { reliable: true });
+      const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
       app.hostConn = conn;
 
       const timeout = setTimeout(() => {
         if (!conn.open && app.peer === peer){
-          if (isAutoRetry){
+          if (isAutoRetry && app.reconnectAttempts < 10){
             app.reconnectAttempts++;
-            if (app.reconnectAttempts >= 3 && app.hostBackup){
-              if (attemptHostMigration(code)) return;
-            }
-            if (app.reconnectAttempts < 10){
-              $('guestNetDot').className = 'dot warn';
-              $('guestNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
-              app.reconnectTimer = setTimeout(() => joinOnlineRoom(code, true, app.roomEpoch), 2000);
-              return;
-            }
+            $('guestNetDot').className = 'dot warn';
+            $('guestNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
+            app.reconnectTimer = setTimeout(() => joinOnlineRoom(code, true), 2000);
+            return;
           }
           $('joinHint').textContent = `Nepavyko rasti kambario „${code}“. Patikrink kodą.`;
           $('joinHint').className = 'hint err';
@@ -2915,7 +2721,7 @@
         $('guestCodeLbl').textContent = code;
         $('guestNetDot').className = 'dot on';
         $('guestNetTxt').textContent = 'Prisijungta';
-        if (!screens.game.classList.contains('active')) showScreen('guest');
+        if (app.screen !== 'game') showScreen('guest');
       });
 
       conn.on('data', msg => handleGuestIncoming(msg));
@@ -2924,16 +2730,13 @@
         clearTimeout(timeout);
         const prevRoom = app.roomCode;
         if (!prevRoom || app.role !== 'guest') return;
-        app.reconnectAttempts = (app.reconnectAttempts || 0) + 1;
-        if (app.reconnectAttempts >= 3 && app.hostBackup){
-          if (attemptHostMigration(prevRoom)) return;
-        }
-        if (app.reconnectAttempts < 10){
+        if ((app.reconnectAttempts || 0) < 10){
+          app.reconnectAttempts = (app.reconnectAttempts || 0) + 1;
           $('guestNetDot').className = 'dot warn';
           $('guestNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
-          toast(`Ryšys su kūrėju nutrūko – bandoma atkurti (${app.reconnectAttempts}/3)…`);
+          toast(`Ryšys nutrūko – jungiamasi iš naujo (${app.reconnectAttempts}/10)…`);
           app.reconnectTimer = setTimeout(() => {
-            if (app.role === 'guest' && app.roomCode === prevRoom) joinOnlineRoom(prevRoom, true, app.roomEpoch);
+            if (app.role === 'guest' && app.roomCode === prevRoom) joinOnlineRoom(prevRoom, true);
           }, 2000);
           return;
         }
@@ -2976,10 +2779,6 @@
       return;
     }
     if (msg.type === 'LOBBY'){
-      if (msg.backup){
-        app.hostBackup = msg.backup;
-        app.roomEpoch = msg.backup.epoch || 0;
-      }
       if (msg.returnToLobby){
         $('ovGameOver').classList.remove('active');
         app.gameOverShown = false;
@@ -3000,10 +2799,6 @@
       return;
     }
     if (msg.type === 'STATE'){
-      if (msg.backup){
-        app.hostBackup = msg.backup;
-        app.roomEpoch = msg.backup.epoch || 0;
-      }
       app.mySeat = msg.state.viewerId;
       app.viewState = msg.state;
       if (msg.state.phase === 'playing'){
@@ -3040,11 +2835,10 @@
     renderGame(app.viewState);
 
     if (app.role === 'host'){
-      const backup = buildHostBackup();
       for (const entry of app.guestConns.values()){
         if (entry.seat >= 0){
           const snap = DurniusEngine.getSanitizedState(app.gameState, entry.seat);
-          try { entry.conn.send({ type:'STATE', state: snap, backup }); } catch(_){}
+          try { entry.conn.send({ type:'STATE', state: snap }); } catch(_){}
         }
       }
     }
@@ -4258,7 +4052,7 @@
       try { app.peer.reconnect(); } catch(_){}
     } else if (app.role === 'guest' && app.roomCode && (!app.hostConn || !app.hostConn.open)){
       clearTimeout(app.reconnectTimer);
-      joinOnlineRoom(app.roomCode, true, app.roomEpoch || 0);
+      joinOnlineRoom(app.roomCode, true);
     }
   }
   document.addEventListener('visibilitychange', () => {
