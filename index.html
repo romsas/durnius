@@ -662,8 +662,8 @@
 
     <div class="divider"></div>
     <div class="row">
-      <button class="btn ghost small toxic-on" id="btnToxicHome" style="flex:1;">😈 Piktoji atmosfera: ĮJUNGTA</button>
-      <button class="btn ghost small" id="btnRulesHome">📖 Taisyklės</button>
+      <button class="btn ghost small toxic-on" id="btnToxicHome" title="Piktoji atmosfera" style="width:44px;padding:8px 0;font-size:19px;flex:0 0 auto;">😈</button>
+      <button class="btn ghost small" id="btnRulesHome" style="flex:1;">📖 Taisyklės</button>
     </div>
   </div>
 </section>
@@ -759,7 +759,7 @@
     <button class="toxic-react" data-r="Durnius 💩">Durnius 💩</button>
     <button class="clean-react" data-r="Pasisekė!" style="display:none;">Pasisekė!</button>
     <button class="clean-react" data-r="Greičiau! ⏳" style="display:none;">Greičiau!</button>
-    <button id="btnToxicGame" type="button" style="border-color:#9ab833;color:#e4f79c;">😈 Piktoji: ĮJ</button>
+    <button id="btnToxicGame" type="button" title="Piktoji atmosfera" style="border-color:#9ab833;color:#e4f79c;">😈</button>
   </div>
 
   <div id="sizeBar">
@@ -3508,12 +3508,14 @@
     app.toxicMode = !!enabled;
     const hBtn = $('btnToxicHome');
     if (hBtn){
-      hBtn.textContent = app.toxicMode ? '😈 Piktoji atmosfera: ĮJUNGTA' : '😇 Piktoji atmosfera: IŠJUNGTA';
+      hBtn.textContent = app.toxicMode ? '😈' : '😇';
+      hBtn.title = app.toxicMode ? 'Piktoji atmosfera: įjungta' : 'Piktoji atmosfera: išjungta';
       hBtn.classList.toggle('toxic-on', app.toxicMode);
     }
     const gBtn = $('btnToxicGame');
     if (gBtn){
-      gBtn.textContent = app.toxicMode ? '😈 Piktoji: ĮJ' : '😇 Piktoji: IŠJ';
+      gBtn.textContent = app.toxicMode ? '😈' : '😇';
+      gBtn.title = app.toxicMode ? 'Piktoji atmosfera: įjungta' : 'Piktoji atmosfera: išjungta';
       gBtn.style.borderColor = app.toxicMode ? '#9ab833' : 'rgba(255,255,255,.2)';
       gBtn.style.color = app.toxicMode ? '#e4f79c' : '#cbd5e1';
     }
