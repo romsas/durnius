@@ -1,6 +1,6 @@
 /* Durnius — lightweight Service Worker (network-first HTML, cache-first assets) */
-const CACHE_NAME = 'durnius-v17';
-const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'durnius-v18';
+const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg', './themes/vip-back.jpg'];
 const OFFLINE_PAGE = './index.html';
 
 self.addEventListener('install', (event) => {
