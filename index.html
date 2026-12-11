@@ -636,6 +636,389 @@
     #hand{--card-w:calc(74px * var(--card-scale));}
     .panel{max-width:460px;}
   }
+
+  /* =========================================================================
+   * THEMES MODAL & 6 VYRIŠKOS TEMOS (iš durnius-temos.pdf + dabartinė numatytoji)
+   * ========================================================================= */
+  .theme-grid{
+    display:grid; grid-template-columns:1fr; gap:8px; width:100%;
+  }
+  .theme-opt{
+    display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+    padding:10px 12px; border-radius:12px;
+    border:1.5px solid rgba(255,255,255,.16); background:rgba(0,0,0,.34);
+    color:#f1f5f9; transition:border-color .15s, background .15s, transform .08s;
+  }
+  .theme-opt:active{transform:scale(.98);}
+  .theme-opt.active{
+    border-color:var(--gold-bright);
+    background:rgba(255,255,255,.11);
+    box-shadow:0 0 0 1px var(--gold-bright), 0 4px 14px rgba(0,0,0,.35);
+  }
+  .theme-swatch{
+    width:38px; height:38px; border-radius:10px; flex-shrink:0;
+    border:2px solid rgba(255,255,255,.35); box-shadow:0 2px 8px rgba(0,0,0,.45);
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+  .theme-meta{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1;}
+  .theme-name{font-size:14px; font-weight:800; color:#fff;}
+  .theme-desc{font-size:11.5px; color:#cbd5e1; opacity:.85; line-height:1.25;}
+  .theme-check{font-size:15px; opacity:0; color:var(--gold-bright); font-weight:900;}
+  .theme-opt.active .theme-check{opacity:1;}
+
+  /* --- 1. 🥃 VISKIS IR DŪMAI --- */
+  html[data-theme="viskis"]{
+    --felt1:#2b1d0f; --felt2:#1a1006;
+    --gold:#c8931a; --gold-bright:#ebb63b; --gold-dim:#8b6914;
+    --dark:#1a1006; --danger:#9b2c1a;
+    background-color:#1a1006;
+  }
+  html[data-theme="viskis"] body{
+    background:
+      radial-gradient(ellipse at top, rgba(184,134,11,.18) 0%, transparent 60%),
+      radial-gradient(ellipse at bottom, rgba(139,69,19,.14) 0%, transparent 50%),
+      linear-gradient(180deg, var(--felt1) 0%, var(--felt2) 100%);
+    color:#f5e6d3;
+  }
+  html[data-theme="viskis"] .card:not(.back):not(.shame-face){
+    background:linear-gradient(145deg, #f5e6d3 0%, #e8d4b8 100%);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="viskis"] .card.back:not(.shame),
+  html[data-theme="viskis"] .mini-card:not(.shame){
+    background:
+      repeating-linear-gradient(45deg, rgba(184,134,11,.24) 0 4px, transparent 4px 8px),
+      repeating-linear-gradient(-45deg, rgba(139,69,19,.18) 0 4px, transparent 4px 8px),
+      linear-gradient(160deg, #3d2817, #1a1006);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="viskis"] .card.back:not(.shame){
+    box-shadow:inset 0 0 18px rgba(184,134,11,.14), 0 2px 8px rgba(0,0,0,.55);
+  }
+  html[data-theme="viskis"] .card.trump:not(.shame-face){
+    box-shadow:0 0 14px var(--gold-bright), 0 0 26px rgba(184,134,11,.42);
+    border-color:var(--gold-bright);
+  }
+  html[data-theme="viskis"] #topbar{
+    background:linear-gradient(90deg, rgba(26,16,6,.85) 0%, rgba(43,29,15,.85) 100%);
+    border-bottom:1.5px solid var(--gold-dim); border-radius:10px; padding:4px 6px; margin-bottom:4px;
+  }
+  html[data-theme="viskis"] .btn:not(.ghost):not(.danger):not(.transfer):not(.toxic-on){
+    background:linear-gradient(145deg, var(--gold-bright) 0%, var(--gold-dim) 100%);
+    color:#1a1006; box-shadow:0 3px 0 #5c4209, 0 5px 12px rgba(184,134,11,.32);
+  }
+  html[data-theme="viskis"] .btn.ghost:not(.toxic-on){
+    background:rgba(184,134,11,.1); border-color:var(--gold); color:#f5e6d3;
+  }
+  html[data-theme="viskis"] .btn.danger{
+    background:linear-gradient(145deg, #c0392b 0%, #6b2410 100%); box-shadow:0 3px 0 #421208;
+  }
+  html[data-theme="viskis"] .panel,
+  html[data-theme="viskis"] .modal{
+    background:linear-gradient(180deg, rgba(43,29,15,.94) 0%, rgba(26,16,6,.97) 100%);
+    border-color:var(--gold-dim); color:#f5e6d3;
+  }
+  html[data-theme="viskis"] .opp:not(.shame-loser){
+    background:rgba(43,29,15,.78); border-color:rgba(139,105,20,.6);
+  }
+  html[data-theme="viskis"] .subtitle,
+  html[data-theme="viskis"] .label,
+  html[data-theme="viskis"] .hint:not(.err):not(.ok){color:#d8be98;}
+
+  /* --- 2. ⚓ KARUSIŠKĖ --- */
+  html[data-theme="karusiske"]{
+    --felt1:#0a1929; --felt2:#051019;
+    --gold:#a8b5c5; --gold-bright:#d4e0ed; --gold-dim:#6b7d8f;
+    --dark:#051019;
+    background-color:#051019;
+  }
+  html[data-theme="karusiske"] body{
+    background:
+      radial-gradient(ellipse at top, rgba(168,181,197,.11) 0%, transparent 50%),
+      repeating-linear-gradient(0deg, transparent 0 40px, rgba(168,181,197,.04) 40px 41px),
+      repeating-linear-gradient(90deg, transparent 0 40px, rgba(168,181,197,.04) 40px 41px),
+      linear-gradient(180deg, var(--felt1) 0%, var(--felt2) 100%);
+    color:#e8edf2;
+  }
+  html[data-theme="karusiske"] .card:not(.back):not(.shame-face){
+    background:linear-gradient(145deg, #eef3f8 0%, #d9e2ec 100%);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="karusiske"] .card.back:not(.shame),
+  html[data-theme="karusiske"] .mini-card:not(.shame){
+    background:
+      repeating-conic-gradient(from 0deg, rgba(168,181,197,.12) 0deg 10deg, transparent 10deg 20deg),
+      radial-gradient(circle at 30% 30%, rgba(212,224,237,.18) 0%, transparent 45%),
+      linear-gradient(160deg, #1a2940, #0a1929);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="karusiske"] .card.back:not(.shame){
+    box-shadow:inset 0 0 15px rgba(168,181,197,.14), 0 2px 8px rgba(0,0,0,.6);
+  }
+  html[data-theme="karusiske"] .card.trump:not(.shame-face){
+    box-shadow:0 0 14px var(--gold-bright), 0 0 26px rgba(168,181,197,.35);
+    border-color:var(--gold-bright);
+  }
+  html[data-theme="karusiske"] #topbar{
+    background:linear-gradient(90deg, rgba(5,16,25,.88) 0%, rgba(10,25,41,.88) 100%);
+    border-bottom:1.5px solid var(--gold-dim); border-radius:10px; padding:4px 6px; margin-bottom:4px;
+  }
+  html[data-theme="karusiske"] .btn:not(.ghost):not(.danger):not(.transfer):not(.toxic-on){
+    background:linear-gradient(145deg, var(--gold-bright) 0%, var(--gold-dim) 100%);
+    color:#051019; box-shadow:0 3px 0 #3f4e5e, 0 5px 12px rgba(168,181,197,.22);
+  }
+  html[data-theme="karusiske"] .btn.ghost:not(.toxic-on){
+    background:rgba(168,181,197,.08); border-color:var(--gold); color:#e8edf2;
+  }
+  html[data-theme="karusiske"] .btn.danger{
+    background:linear-gradient(145deg, #c41e3a 0%, #8b1528 100%); box-shadow:0 3px 0 #560b17;
+  }
+  html[data-theme="karusiske"] .panel,
+  html[data-theme="karusiske"] .modal{
+    background:linear-gradient(180deg, rgba(10,25,41,.95) 0%, rgba(5,16,25,.98) 100%);
+    border-color:var(--gold-dim); color:#e8edf2;
+  }
+  html[data-theme="karusiske"] .opp:not(.shame-loser){
+    background:rgba(10,25,41,.82); border-color:rgba(107,125,143,.6);
+  }
+  html[data-theme="karusiske"] .subtitle,
+  html[data-theme="karusiske"] .label,
+  html[data-theme="karusiske"] .hint:not(.err):not(.ok){color:#a9bdd1;}
+
+  /* --- 3. 🏍️ CHOPPER --- */
+  html[data-theme="chopper"]{
+    --felt1:#1a1a1a; --felt2:#0d0d0d;
+    --gold:#c0c0c0; --gold-bright:#e8e8e8; --gold-dim:#808080;
+    --dark:#0d0d0d;
+    background-color:#0d0d0d;
+  }
+  html[data-theme="chopper"] body{
+    background:
+      radial-gradient(ellipse at center, rgba(220,20,60,.08) 0%, transparent 60%),
+      repeating-linear-gradient(45deg, transparent 0 20px, rgba(192,192,192,.03) 20px 21px),
+      linear-gradient(180deg, var(--felt1) 0%, var(--felt2) 100%);
+    color:#f0f0f0;
+  }
+  html[data-theme="chopper"] .card:not(.back):not(.shame-face){
+    background:linear-gradient(145deg, #f4f4f4 0%, #e2e2e2 100%);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="chopper"] .card.back:not(.shame),
+  html[data-theme="chopper"] .mini-card:not(.shame){
+    background:
+      repeating-linear-gradient(0deg, rgba(192,192,192,.16) 0 2px, transparent 2px 8px),
+      repeating-linear-gradient(90deg, rgba(192,192,192,.16) 0 2px, transparent 2px 8px),
+      linear-gradient(160deg, #2a2a2a, #0d0d0d);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="chopper"] .card.back:not(.shame){
+    box-shadow:inset 0 0 10px rgba(192,192,192,.12), 0 2px 8px rgba(0,0,0,.8);
+  }
+  html[data-theme="chopper"] .card.trump:not(.shame-face){
+    box-shadow:0 0 14px #dc143c, 0 0 26px rgba(220,20,60,.45);
+    border-color:#dc143c;
+  }
+  html[data-theme="chopper"] #topbar{
+    background:linear-gradient(90deg, rgba(13,13,13,.9) 0%, rgba(26,26,26,.9) 100%);
+    border-bottom:1.5px solid var(--gold-dim); border-radius:10px; padding:4px 6px; margin-bottom:4px;
+  }
+  html[data-theme="chopper"] .btn:not(.ghost):not(.danger):not(.transfer):not(.toxic-on){
+    background:linear-gradient(145deg, var(--gold-bright) 0%, var(--gold-dim) 100%);
+    color:#0d0d0d; box-shadow:0 3px 0 #4d4d4d, 0 5px 12px rgba(192,192,192,.22);
+  }
+  html[data-theme="chopper"] .btn.ghost:not(.toxic-on){
+    background:rgba(192,192,192,.08); border-color:var(--gold); color:#f0f0f0;
+  }
+  html[data-theme="chopper"] .btn.danger{
+    background:linear-gradient(145deg, #dc143c 0%, #8b0f28 100%); box-shadow:0 3px 0 #540717;
+  }
+  html[data-theme="chopper"] .panel,
+  html[data-theme="chopper"] .modal{
+    background:linear-gradient(180deg, rgba(26,26,26,.95) 0%, rgba(13,13,13,.98) 100%);
+    border-color:var(--gold-dim); color:#f0f0f0;
+  }
+  html[data-theme="chopper"] .opp:not(.shame-loser){
+    background:rgba(26,26,26,.84); border-color:rgba(128,128,128,.55);
+  }
+  html[data-theme="chopper"] .subtitle,
+  html[data-theme="chopper"] .label,
+  html[data-theme="chopper"] .hint:not(.err):not(.ok){color:#b8b8b8;}
+
+  /* --- 4. 🦌 MEDŽIOTOJO --- */
+  html[data-theme="medziotojo"]{
+    --felt1:#2d4a2b; --felt2:#1a2e1a;
+    --gold:#a68860; --gold-bright:#cfa878; --gold-dim:#6b5a45;
+    --dark:#1a2e1a;
+    background-color:#1a2e1a;
+  }
+  html[data-theme="medziotojo"] body{
+    background:
+      radial-gradient(ellipse at top, rgba(139,115,85,.14) 0%, transparent 50%),
+      repeating-linear-gradient(120deg, transparent 0 30px, rgba(45,74,43,.18) 30px 31px),
+      repeating-linear-gradient(60deg, transparent 0 30px, rgba(26,46,26,.18) 30px 31px),
+      linear-gradient(180deg, var(--felt1) 0%, var(--felt2) 100%);
+    color:#f5f0e8;
+  }
+  html[data-theme="medziotojo"] .card:not(.back):not(.shame-face){
+    background:linear-gradient(145deg, #f5f0e8 0%, #e8dfd0 100%);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="medziotojo"] .card.back:not(.shame),
+  html[data-theme="medziotojo"] .mini-card:not(.shame){
+    background:
+      repeating-conic-gradient(from 45deg, rgba(139,115,85,.16) 0deg 15deg, transparent 15deg 30deg),
+      repeating-linear-gradient(45deg, rgba(45,74,43,.24) 0 6px, transparent 6px 12px),
+      linear-gradient(160deg, #3d5a3a, #1a2e1a);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="medziotojo"] .card.back:not(.shame){
+    box-shadow:inset 0 0 15px rgba(139,115,85,.14), 0 2px 8px rgba(0,0,0,.55);
+  }
+  html[data-theme="medziotojo"] .card.trump:not(.shame-face){
+    box-shadow:0 0 14px var(--gold-bright), 0 0 26px rgba(139,115,85,.38);
+    border-color:var(--gold-bright);
+  }
+  html[data-theme="medziotojo"] #topbar{
+    background:linear-gradient(90deg, rgba(26,46,26,.88) 0%, rgba(45,74,43,.88) 100%);
+    border-bottom:1.5px solid var(--gold-dim); border-radius:10px; padding:4px 6px; margin-bottom:4px;
+  }
+  html[data-theme="medziotojo"] .btn:not(.ghost):not(.danger):not(.transfer):not(.toxic-on){
+    background:linear-gradient(145deg, var(--gold-bright) 0%, var(--gold-dim) 100%);
+    color:#142214; box-shadow:0 3px 0 #463a2c, 0 5px 12px rgba(139,115,85,.3);
+  }
+  html[data-theme="medziotojo"] .btn.ghost:not(.toxic-on){
+    background:rgba(139,115,85,.12); border-color:var(--gold); color:#f5f0e8;
+  }
+  html[data-theme="medziotojo"] .btn.danger{
+    background:linear-gradient(145deg, #a83c1c 0%, #5a240d 100%); box-shadow:0 3px 0 #3b1506;
+  }
+  html[data-theme="medziotojo"] .panel,
+  html[data-theme="medziotojo"] .modal{
+    background:linear-gradient(180deg, rgba(45,74,43,.95) 0%, rgba(26,46,26,.98) 100%);
+    border-color:var(--gold-dim); color:#f5f0e8;
+  }
+  html[data-theme="medziotojo"] .opp:not(.shame-loser){
+    background:rgba(45,74,43,.82); border-color:rgba(107,90,69,.65);
+  }
+  html[data-theme="medziotojo"] .subtitle,
+  html[data-theme="medziotojo"] .label,
+  html[data-theme="medziotojo"] .hint:not(.err):not(.ok){color:#c7cfb8;}
+
+  /* --- 5. ⚙️ PRAMONĖ / FABRIKAS --- */
+  html[data-theme="pramone"]{
+    --felt1:#2a2e35; --felt2:#1a1d22;
+    --gold:#c47e3c; --gold-bright:#e0a16f; --gold-dim:#8b5a2b;
+    --dark:#1a1d22;
+    background-color:#1a1d22;
+  }
+  html[data-theme="pramone"] body{
+    background:
+      radial-gradient(ellipse at bottom, rgba(184,115,51,.12) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent 0 50px, rgba(184,115,51,.06) 50px 51px),
+      repeating-linear-gradient(90deg, transparent 0 50px, rgba(184,115,51,.06) 50px 51px),
+      linear-gradient(180deg, var(--felt1) 0%, var(--felt2) 100%);
+    color:#f0ede8;
+  }
+  html[data-theme="pramone"] .card:not(.back):not(.shame-face){
+    background:linear-gradient(145deg, #f2efea 0%, #e2ddd5 100%);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="pramone"] .card.back:not(.shame),
+  html[data-theme="pramone"] .mini-card:not(.shame){
+    background:
+      repeating-linear-gradient(60deg, rgba(184,115,51,.18) 0 3px, transparent 3px 12px),
+      repeating-linear-gradient(-60deg, rgba(184,115,51,.18) 0 3px, transparent 3px 12px),
+      linear-gradient(160deg, #3a3e45, #1a1d22);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="pramone"] .card.back:not(.shame){
+    box-shadow:inset 0 0 12px rgba(184,115,51,.14), 0 2px 8px rgba(0,0,0,.6);
+  }
+  html[data-theme="pramone"] .card.trump:not(.shame-face){
+    box-shadow:0 0 14px var(--gold-bright), 0 0 26px rgba(184,115,51,.42);
+    border-color:var(--gold-bright);
+  }
+  html[data-theme="pramone"] #topbar{
+    background:linear-gradient(90deg, rgba(26,29,34,.9) 0%, rgba(42,46,53,.9) 100%);
+    border-bottom:1.5px solid var(--gold-dim); border-radius:10px; padding:4px 6px; margin-bottom:4px;
+  }
+  html[data-theme="pramone"] .btn:not(.ghost):not(.danger):not(.transfer):not(.toxic-on){
+    background:linear-gradient(145deg, var(--gold-bright) 0%, var(--gold-dim) 100%);
+    color:#1a1d22; box-shadow:0 3px 0 #5b3a1b, 0 5px 12px rgba(184,115,51,.3);
+  }
+  html[data-theme="pramone"] .btn.ghost:not(.toxic-on){
+    background:rgba(184,115,51,.1); border-color:var(--gold); color:#f0ede8;
+  }
+  html[data-theme="pramone"] .btn.danger{
+    background:linear-gradient(145deg, #cd5c5c 0%, #8b3d3d 100%); box-shadow:0 3px 0 #572323;
+  }
+  html[data-theme="pramone"] .panel,
+  html[data-theme="pramone"] .modal{
+    background:linear-gradient(180deg, rgba(42,46,53,.95) 0%, rgba(26,29,34,.98) 100%);
+    border-color:var(--gold-dim); color:#f0ede8;
+  }
+  html[data-theme="pramone"] .opp:not(.shame-loser){
+    background:rgba(42,46,53,.84); border-color:rgba(139,90,43,.6);
+  }
+  html[data-theme="pramone"] .subtitle,
+  html[data-theme="pramone"] .label,
+  html[data-theme="pramone"] .hint:not(.err):not(.ok){color:#c7bfb5;}
+
+  /* --- 6. ♠️ KLASIKINIS „CLUB“ --- */
+  html[data-theme="kluba"]{
+    --felt1:#0f3d2e; --felt2:#071f17;
+    --gold:#d4af37; --gold-bright:#ffd769; --gold-dim:#a8892b;
+    --dark:#071f17;
+    background-color:#071f17;
+  }
+  html[data-theme="kluba"] body{
+    background:
+      radial-gradient(ellipse at top, rgba(212,175,55,.11) 0%, transparent 50%),
+      repeating-linear-gradient(45deg, transparent 0 25px, rgba(15,61,46,.14) 25px 26px),
+      linear-gradient(180deg, var(--felt1) 0%, var(--felt2) 100%);
+    color:#faf8f3;
+  }
+  html[data-theme="kluba"] .card:not(.back):not(.shame-face){
+    background:linear-gradient(145deg, #faf8f3 0%, #f0ece0 100%);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="kluba"] .card.back:not(.shame),
+  html[data-theme="kluba"] .mini-card:not(.shame){
+    background:
+      repeating-conic-gradient(from 0deg, rgba(212,175,55,.14) 0deg 8deg, transparent 8deg 16deg),
+      repeating-linear-gradient(45deg, rgba(212,175,55,.1) 0 4px, transparent 4px 8px),
+      linear-gradient(160deg, #1a5540, #071f17);
+    border-color:var(--gold-dim);
+  }
+  html[data-theme="kluba"] .card.back:not(.shame){
+    box-shadow:inset 0 0 15px rgba(212,175,55,.14), 0 2px 8px rgba(0,0,0,.55);
+  }
+  html[data-theme="kluba"] .card.trump:not(.shame-face){
+    box-shadow:0 0 14px var(--gold-bright), 0 0 26px rgba(212,175,55,.42);
+    border-color:var(--gold-bright);
+  }
+  html[data-theme="kluba"] #topbar{
+    background:linear-gradient(90deg, rgba(7,31,23,.88) 0%, rgba(15,61,46,.88) 100%);
+    border-bottom:1.5px solid var(--gold-dim); border-radius:10px; padding:4px 6px; margin-bottom:4px;
+  }
+  html[data-theme="kluba"] .btn:not(.ghost):not(.danger):not(.transfer):not(.toxic-on){
+    background:linear-gradient(145deg, var(--gold-bright) 0%, var(--gold-dim) 100%);
+    color:#071f17; box-shadow:0 3px 0 #6b5514, 0 5px 12px rgba(212,175,55,.3);
+  }
+  html[data-theme="kluba"] .btn.ghost:not(.toxic-on){
+    background:rgba(212,175,55,.08); border-color:var(--gold); color:#faf8f3;
+  }
+  html[data-theme="kluba"] .btn.danger{
+    background:linear-gradient(145deg, #dc143c 0%, #8b0f28 100%); box-shadow:0 3px 0 #540717;
+  }
+  html[data-theme="kluba"] .panel,
+  html[data-theme="kluba"] .modal{
+    background:linear-gradient(180deg, rgba(15,61,46,.95) 0%, rgba(7,31,23,.98) 100%);
+    border-color:var(--gold-dim); color:#faf8f3;
+  }
+  html[data-theme="kluba"] .opp:not(.shame-loser){
+    background:rgba(15,61,46,.82); border-color:rgba(168,137,43,.6);
+  }
 </style>
 </head>
 <body>
@@ -731,6 +1114,7 @@
     <div class="divider"></div>
     <div class="row">
       <button class="btn ghost small toxic-on" id="btnToxicHome" title="Piktoji atmosfera" style="width:44px;padding:8px 0;font-size:19px;flex:0 0 auto;">😈</button>
+      <button class="btn ghost small" id="btnThemeHome" style="flex:1;">🎨 Temos</button>
       <button class="btn ghost small" id="btnRulesHome" style="flex:1;">📖 Taisyklės</button>
     </div>
   </div>
@@ -810,6 +1194,7 @@
     <span class="spacer"></span>
     <button class="iconbtn" id="btnReact" title="Reakcijos">😀</button>
     <button class="iconbtn" id="btnScore" title="Šiandienos taškai">🏆</button>
+    <button class="iconbtn" id="btnThemeGame" title="Temos">🎨</button>
     <button class="iconbtn" id="btnCardSize" title="Kortų dydis">🔍</button>
     <button class="iconbtn" id="btnSound" title="Garsas">🔊</button>
     <button class="iconbtn" id="btnFullscreen" title="Pilnas ekranas" style="display:none;">⛶</button>
@@ -876,6 +1261,72 @@
 <div id="roastBanner" aria-live="polite">
   <div class="roast-who" id="roastWho"></div>
   <div class="roast-txt" id="roastTxt"></div>
+</div>
+
+<!-- ============ THEMES MODAL ============ -->
+<div class="overlay" id="ovThemes">
+  <div class="modal">
+    <h2>🎨 Pasirink temą</h2>
+    <div class="theme-grid" id="themeGrid">
+      <button class="theme-opt" data-theme-id="default">
+        <span class="theme-swatch" style="background:radial-gradient(circle at 30% 30%,#0c4532,#052218);border-color:#d4af37;">🍀</span>
+        <span class="theme-meta">
+          <span class="theme-name">Klasikinė (dabartinė)</span>
+          <span class="theme-desc">Originalus žalias kazino stalas ir auksas</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="viskis">
+        <span class="theme-swatch" style="background:linear-gradient(145deg,#3d2817,#1a1006);border-color:#daa520;">🥃</span>
+        <span class="theme-meta">
+          <span class="theme-name">Viskis ir dūmai</span>
+          <span class="theme-desc">Tamsus ąžuolas, gintaras, varis, baro nuotaika</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="karusiske">
+        <span class="theme-swatch" style="background:linear-gradient(145deg,#1a2940,#051019);border-color:#a8b5c5;">⚓</span>
+        <span class="theme-meta">
+          <span class="theme-name">Karusiškė</span>
+          <span class="theme-desc">Tamsi mėlyna, sidabras, žemėlapio tinklelis</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="chopper">
+        <span class="theme-swatch" style="background:linear-gradient(145deg,#2a2a2a,#0d0d0d);border-color:#dc143c;">🏍️</span>
+        <span class="theme-meta">
+          <span class="theme-name">Chopper</span>
+          <span class="theme-desc">Juodas asfaltas, chromas, raudoni akcentai</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="medziotojo">
+        <span class="theme-swatch" style="background:linear-gradient(145deg,#3d5a3a,#1a2e1a);border-color:#b8956a;">🦌</span>
+        <span class="theme-meta">
+          <span class="theme-name">Medžiotojo</span>
+          <span class="theme-desc">Miško žalia, rusva, camo kortų nugarėlės</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="pramone">
+        <span class="theme-swatch" style="background:linear-gradient(145deg,#3a3e45,#1a1d22);border-color:#d4956a;">⚙️</span>
+        <span class="theme-meta">
+          <span class="theme-name">Pramonė / fabrikas</span>
+          <span class="theme-desc">Plienas, varis, industrinis tinklinis raštas</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="kluba">
+        <span class="theme-swatch" style="background:linear-gradient(145deg,#1a5540,#071f17);border-color:#ffd769;">♠️</span>
+        <span class="theme-meta">
+          <span class="theme-name">Klasikinis „Club“</span>
+          <span class="theme-desc">Tamsiai žalias audinys, raštuotos auksinės nugarėlės</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+    </div>
+    <button class="btn small" id="btnCloseThemes">Uždaryti</button>
+  </div>
 </div>
 
 <!-- ============ RULES MODAL ============ -->
@@ -4021,6 +4472,47 @@
   $('btnRules').addEventListener('click', () => $('ovRules').classList.add('active'));
   $('btnCloseRules').addEventListener('click', () => $('ovRules').classList.remove('active'));
   $('ovRules').addEventListener('click', e => { if (e.target === $('ovRules')) $('ovRules').classList.remove('active'); });
+
+  // Theme switcher (default + 6 themes from durnius-temos.pdf)
+  const THEME_COLORS = {
+    default: '#052218',
+    viskis: '#1a1006',
+    karusiske: '#051019',
+    chopper: '#0d0d0d',
+    medziotojo: '#1a2e1a',
+    pramone: '#1a1d22',
+    kluba: '#071f17'
+  };
+  function applyTheme(themeId){
+    const id = THEME_COLORS[themeId] ? themeId : 'default';
+    if (id === 'default'){
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', id);
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_COLORS[id]);
+    $('themeGrid').querySelectorAll('.theme-opt').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.themeId === id);
+    });
+    try { localStorage.setItem('durnius_theme', id); } catch(_){}
+  }
+  window.setTheme = applyTheme;
+  $('btnThemeHome').addEventListener('click', () => $('ovThemes').classList.add('active'));
+  $('btnThemeGame').addEventListener('click', () => $('ovThemes').classList.add('active'));
+  $('btnCloseThemes').addEventListener('click', () => $('ovThemes').classList.remove('active'));
+  $('ovThemes').addEventListener('click', e => { if (e.target === $('ovThemes')) $('ovThemes').classList.remove('active'); });
+  $('themeGrid').querySelectorAll('.theme-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyTheme(btn.dataset.themeId);
+      $('ovThemes').classList.remove('active');
+    });
+  });
+  try {
+    applyTheme(localStorage.getItem('durnius_theme') || 'default');
+  } catch(_){
+    applyTheme('default');
+  }
 
   $('btnRematch').addEventListener('click', () => {
     if (app.role === 'solo'){
