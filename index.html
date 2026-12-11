@@ -127,11 +127,18 @@
   #topbar{
     display:flex;align-items:center;gap:4px;padding-bottom:6px;flex-shrink:0;width:100%;
   }
-  #topbar .title{font-weight:900;color:var(--gold);font-size:14.5px;letter-spacing:.5px;white-space:nowrap;}
+  #topbar .title{font-weight:900;color:var(--gold);font-size:14px;letter-spacing:.4px;white-space:nowrap;}
   .iconbtn{
-    width:32px;height:32px;border-radius:9px;border:1px solid rgba(212,175,55,.4);
-    background:rgba(0,0,0,.32);color:#e8e6da;font-size:14.5px;display:flex;align-items:center;justify-content:center;
+    width:31px;height:31px;border-radius:9px;border:1px solid rgba(212,175,55,.4);
+    background:rgba(0,0,0,.32);color:#e8e6da;font-size:14px;display:flex;align-items:center;justify-content:center;
     flex-shrink:0;
+  }
+  .iconbtn.fs-on{border-color:#4ade80;color:#86efac;background:rgba(22,101,52,.45);}
+  @media (max-width:400px){
+    #topbar{gap:3px;}
+    #topbar .title{font-size:13px;}
+    .iconbtn{width:29px;height:29px;font-size:13px;}
+    .pill{padding:2px 6px;font-size:10.5px;}
   }
   .spacer{flex:1;min-width:2px;}
   .pill{
@@ -139,6 +146,30 @@
     padding:3px 8px;font-size:11px;color:#cfe3d6;white-space:nowrap;
   }
   .pill b{color:var(--gold-bright);}
+
+  /* ===== Your-Turn Pulsing Side Edges ===== */
+  #turnGlow{
+    position:fixed;inset:0;pointer-events:none;z-index:45;opacity:0;
+    transition:opacity .2s ease;
+  }
+  #turnGlow.turn-atk{
+    opacity:1;
+    box-shadow:
+      inset 14px 0 26px -4px rgba(74,222,128,.88),
+      inset -14px 0 26px -4px rgba(250,204,21,.88);
+    animation:turnEdgePulse 1.15s ease-in-out infinite;
+  }
+  #turnGlow.turn-def{
+    opacity:1;
+    box-shadow:
+      inset 15px 0 28px -4px rgba(248,113,113,.92),
+      inset -15px 0 28px -4px rgba(251,146,60,.92);
+    animation:turnEdgePulse 0.95s ease-in-out infinite;
+  }
+  @keyframes turnEdgePulse{
+    0%,100%{opacity:.28;}
+    50%{opacity:1;}
+  }
 
   /* ===== Opponents ===== */
   #opponents{
@@ -225,30 +256,33 @@
     gap:6px;position:relative;min-height:0;padding:4px 0;
   }
   #deckRow{
-    display:flex;align-items:center;justify-content:center;gap:18px;width:100%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:2px 6px;flex-shrink:0;
+  }
+  .deck-side-info{
+    display:flex;flex-direction:column;align-items:flex-end;gap:5px;
   }
   .deck-wrap{
-    --card-w:48px; --card-h:69px;
+    --card-w:62px; --card-h:89px;
     position:relative;display:flex;align-items:center;justify-content:center;
-    width:88px;height:66px;
+    width:126px;height:88px;
   }
   .deck-wrap .trump-under{
-    position:absolute;left:56%;top:50%;transform:translate(-50%,-50%) rotate(90deg) scale(.86);
+    position:absolute;left:64%;top:50%;transform:translate(-50%,-50%) rotate(90deg);
     z-index:1;
   }
   .deck-wrap .deck-top{
-    position:absolute;left:28%;top:50%;transform:translate(-50%,-50%) scale(.86);
+    position:absolute;left:26%;top:50%;transform:translate(-50%,-50%);
     z-index:2;
   }
   .deck-wrap .trump-only{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.38);
-    border:1.5px solid var(--gold-dim);font-size:26px;line-height:1;
+    width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.38);
+    border:1.5px solid var(--gold-dim);font-size:32px;line-height:1;
   }
   .deckcount{
-    position:absolute;bottom:-4px;left:28%;transform:translateX(-50%);z-index:5;
-    background:#000;color:var(--gold-bright);border-radius:999px;font-size:11px;font-weight:900;
-    padding:2px 8px;border:1px solid var(--gold-dim);
+    position:absolute;bottom:-5px;left:26%;transform:translateX(-50%);z-index:5;
+    background:#000;color:var(--gold-bright);border-radius:999px;font-size:12px;font-weight:900;
+    padding:2px 9px;border:1.5px solid var(--gold-dim);
   }
   #tableCards{
     --card-w:clamp(46px, 13vw, 66px);
@@ -732,10 +766,10 @@
 
 <!-- ============ GAME ============ -->
 <section id="scr-game" class="screen">
+  <div id="turnGlow"></div>
   <div id="topbar">
     <button class="iconbtn" id="btnBackHome" title="Į meniu">←</button>
     <span class="title">DURNIUS</span>
-    <span class="pill" id="pillMode">—</span>
     <span class="pill" id="pillRoom" style="display:none;">—</span>
     <span class="pill" id="pillTimer">⏱️ 30s</span>
     <span class="spacer"></span>
@@ -743,6 +777,7 @@
     <button class="iconbtn" id="btnScore" title="Šiandienos taškai">🏆</button>
     <button class="iconbtn" id="btnCardSize" title="Kortų dydis">🔍</button>
     <button class="iconbtn" id="btnSound" title="Garsas">🔊</button>
+    <button class="iconbtn" id="btnFullscreen" title="Pilnas ekranas" style="display:none;">⛶</button>
     <button class="iconbtn" id="btnRules" title="Taisyklės">📖</button>
   </div>
 
@@ -784,8 +819,10 @@
   <div id="tableArea">
     <div id="deckRow">
       <div class="deck-wrap" id="deckWrap"></div>
-      <div class="pill" id="pillDiscard">Mušta: <b>0</b></div>
-      <span class="shame-tag" id="pillShameMe" style="display:none;font-size:11.5px;padding:3px 9px;">💩 Durnius</span>
+      <div class="deck-side-info">
+        <div class="pill" id="pillDiscard">Mušta: <b>0</b></div>
+        <span class="shame-tag" id="pillShameMe" style="display:none;font-size:11.5px;padding:3px 9px;">💩 Durnius</span>
+      </div>
     </div>
     <div id="testBar" style="display:flex;gap:6px;justify-content:center;flex-shrink:0;">
       <button class="btn ghost small" id="btnTestLose" style="padding:5px 10px;font-size:12px;">🏳️ Pasiduoti</button>
@@ -3114,14 +3151,23 @@
     app.prevDeckCount = vs.deckCount;
 
     // Top bar pills
-    $('pillMode').textContent = vs.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis';
     if (app.roomCode){
       $('pillRoom').style.display = 'inline-block';
-      $('pillRoom').innerHTML = `Kodas: <b>${app.roomCode}</b>`;
+      $('pillRoom').innerHTML = `<b>${app.roomCode}</b>`;
     } else {
       $('pillRoom').style.display = 'none';
     }
     $('pillDiscard').innerHTML = `Mušta: <b>${vs.discardCount}</b>`;
+    const turnGlow = $('turnGlow');
+    if (turnGlow){
+      const isPlaying = vs.phase === 'playing';
+      const isDefTurn = isPlaying && vs.defender === vs.viewerId && (
+        Object.keys(vs.moves.defendMap).length > 0 || vs.moves.transferCards.length > 0 || vs.moves.canTake
+      );
+      const isAtkTurn = isPlaying && !isDefTurn && (vs.moves.attackCards.length > 0 || vs.moves.canBito);
+      turnGlow.classList.toggle('turn-def', isDefTurn);
+      turnGlow.classList.toggle('turn-atk', isAtkTurn);
+    }
     const shameSeat = app.toxicMode ? vs.prevLoserSeat : null;
     const iAmShame = (shameSeat !== null && shameSeat === vs.viewerId);
     if ($('pillShameMe')) $('pillShameMe').style.display = iAmShame ? 'inline-flex' : 'none';
@@ -3640,6 +3686,31 @@
     SFX.muted = !SFX.muted;
     $('btnSound').textContent = SFX.muted ? '🔇' : '🔊';
   });
+
+  // Android / Desktop Fullscreen toggle (auto-hidden on iOS Safari where Fullscreen API is unsupported)
+  (function initFullscreen(){
+    const btn = $('btnFullscreen');
+    const docEl = document.documentElement;
+    const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+    const fsSupported = !!(reqFs && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+    if (!btn || !fsSupported) return;
+    btn.style.display = 'flex';
+    function syncFsBtn(){
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      btn.classList.toggle('fs-on', isFs);
+      btn.textContent = isFs ? '🗗' : '⛶';
+    }
+    btn.addEventListener('click', () => {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs){
+        try { (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl); } catch(_){}
+      } else {
+        try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(_){}
+      }
+    });
+    document.addEventListener('fullscreenchange', syncFsBtn);
+    document.addEventListener('webkitfullscreenchange', syncFsBtn);
+  })();
 
   // Per-player individual HAND card size (80%..300%) + half-card peek toggle (table stays 100%)
   function applyCardScale(pct){
