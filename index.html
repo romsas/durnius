@@ -735,6 +735,41 @@
     background:#09201a url('./themes/emerald-back.jpg') center/cover no-repeat;
     border:1.5px solid var(--gold);
   }
+
+  /* --- 💜 VIP NAKTIS --- */
+  html[data-theme="plum"]{
+    --felt1:#3b1e38; --felt2:#130a15;
+    --gold:#e0b973; --gold-bright:#ffe0a3; --gold-dim:#9f7f48;
+    background-color:#130a15;
+  }
+  html[data-theme="plum"] body{
+    background:#130a15 radial-gradient(ellipse at 50% 30%, var(--felt1) 0%, var(--felt2) 78%);
+  }
+  html[data-theme="plum"] .panel,
+  html[data-theme="plum"] .modal{
+    background:linear-gradient(180deg, rgba(50,24,48,.94) 0%, rgba(19,10,21,.97) 100%);
+    border-color:rgba(224,185,115,.48);
+  }
+  html[data-theme="plum"] .overlay{background:rgba(13,6,15,.85);}
+  html[data-theme="plum"] .opp:not(.shame-loser){
+    background:rgba(34,16,33,.68); border-color:rgba(224,185,115,.32);
+  }
+  html[data-theme="plum"] .opp .avatar{
+    background:linear-gradient(180deg,#52274e,#1f0f21); border-color:var(--gold);
+  }
+  html[data-theme="plum"] .subtitle,
+  html[data-theme="plum"] .label,
+  html[data-theme="plum"] .hint:not(.err):not(.ok),
+  html[data-theme="plum"] .opp .orole{color:#dfd0df;}
+  html[data-theme="plum"] .card.back:not(.shame){
+    background:#1b0d1d url('./themes/plum-back.jpg') center/cover no-repeat;
+    border:2px solid var(--gold-bright);
+    box-shadow:0 3px 10px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,224,163,.45);
+  }
+  html[data-theme="plum"] .mini-card:not(.shame){
+    background:#1b0d1d url('./themes/plum-back.jpg') center/cover no-repeat;
+    border:1.5px solid var(--gold);
+  }
 </style>
 </head>
 <body>
@@ -1005,6 +1040,14 @@
         <span class="theme-meta">
           <span class="theme-name">💚 VIP Smaragdas</span>
           <span class="theme-desc">Smaragdinis aksomas, šampano auksas ir VIP nugarėlės</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="plum">
+        <span class="theme-swatch" style="background:#1b0d1d url('./themes/plum-back.jpg') center/cover no-repeat;border-color:#ffe0a3;"></span>
+        <span class="theme-meta">
+          <span class="theme-name">💜 VIP Naktis</span>
+          <span class="theme-desc">Tamsi slyvinė naktis, šiltas auksas ir VIP nugarėlės</span>
         </span>
         <span class="theme-check">✓</span>
       </button>
@@ -4161,7 +4204,8 @@
   const THEME_COLORS = {
     default: '#052218',
     vip: '#140408',
-    emerald: '#071713'
+    emerald: '#071713',
+    plum: '#130a15'
   };
   function applyTheme(themeId){
     const id = THEME_COLORS[themeId] ? themeId : 'default';
