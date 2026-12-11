@@ -924,6 +924,80 @@
     background:#081c13 url('./themes/forest-back.jpg') center/cover no-repeat;
     border:1.5px solid var(--gold);
   }
+
+  /* --- 🛋️ VIP BRONZA --- */
+  html[data-theme="bronze"]{
+    --felt1:#3b2618; --felt2:#140d07;
+    --gold:#dfb36d; --gold-bright:#ffe0a6; --gold-dim:#96723b;
+    background-color:#140d07;
+  }
+  html[data-theme="bronze"] body{
+    background:
+      linear-gradient(180deg, rgba(20,13,7,.58) 0%, rgba(20,13,7,.40) 46%, rgba(20,13,7,.72) 100%),
+      url('./themes/bronze-bg.jpg') center/cover no-repeat #140d07;
+  }
+  html[data-theme="bronze"] .panel,
+  html[data-theme="bronze"] .modal{
+    background:linear-gradient(180deg, rgba(50,32,20,.94) 0%, rgba(20,13,7,.97) 100%);
+    border-color:rgba(223,179,109,.48);
+  }
+  html[data-theme="bronze"] .overlay{background:rgba(14,9,5,.85);}
+  html[data-theme="bronze"] .opp:not(.shame-loser){
+    background:rgba(34,22,13,.72); border-color:rgba(223,179,109,.32);
+  }
+  html[data-theme="bronze"] .opp .avatar{
+    background:linear-gradient(180deg,#593922,#21150c); border-color:var(--gold);
+  }
+  html[data-theme="bronze"] .subtitle,
+  html[data-theme="bronze"] .label,
+  html[data-theme="bronze"] .hint:not(.err):not(.ok),
+  html[data-theme="bronze"] .opp .orole{color:#e6d5c3;}
+  html[data-theme="bronze"] .card.back:not(.shame){
+    background:#1c120a url('./themes/bronze-back.jpg') center/cover no-repeat;
+    border:2px solid var(--gold-bright);
+    box-shadow:0 3px 10px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,224,166,.45);
+  }
+  html[data-theme="bronze"] .mini-card:not(.shame){
+    background:#1c120a url('./themes/bronze-back.jpg') center/cover no-repeat;
+    border:1.5px solid var(--gold);
+  }
+
+  /* --- 🏖️ VIP VILA --- */
+  html[data-theme="villa"]{
+    --felt1:#17363c; --felt2:#081417;
+    --gold:#e5bf75; --gold-bright:#ffe2a6; --gold-dim:#9b7d42;
+    background-color:#081417;
+  }
+  html[data-theme="villa"] body{
+    background:
+      linear-gradient(180deg, rgba(8,20,23,.58) 0%, rgba(8,20,23,.40) 46%, rgba(8,20,23,.72) 100%),
+      url('./themes/villa-bg.jpg') center/cover no-repeat #081417;
+  }
+  html[data-theme="villa"] .panel,
+  html[data-theme="villa"] .modal{
+    background:linear-gradient(180deg, rgba(18,46,52,.94) 0%, rgba(8,20,23,.97) 100%);
+    border-color:rgba(229,191,117,.48);
+  }
+  html[data-theme="villa"] .overlay{background:rgba(6,14,16,.85);}
+  html[data-theme="villa"] .opp:not(.shame-loser){
+    background:rgba(12,32,36,.72); border-color:rgba(229,191,117,.32);
+  }
+  html[data-theme="villa"] .opp .avatar{
+    background:linear-gradient(180deg,#204f58,#0b1d21); border-color:var(--gold);
+  }
+  html[data-theme="villa"] .subtitle,
+  html[data-theme="villa"] .label,
+  html[data-theme="villa"] .hint:not(.err):not(.ok),
+  html[data-theme="villa"] .opp .orole{color:#cde0e3;}
+  html[data-theme="villa"] .card.back:not(.shame){
+    background:#0c1e22 url('./themes/villa-back.jpg') center/cover no-repeat;
+    border:2px solid var(--gold-bright);
+    box-shadow:0 3px 10px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,226,166,.45);
+  }
+  html[data-theme="villa"] .mini-card:not(.shame){
+    background:#0c1e22 url('./themes/villa-back.jpg') center/cover no-repeat;
+    border:1.5px solid var(--gold);
+  }
 </style>
 </head>
 <body>
@@ -1234,6 +1308,22 @@
         <span class="theme-meta">
           <span class="theme-name">🌿 VIP Žalia Naktis</span>
           <span class="theme-desc">Tamsi miško žalia, šiltas auksas ir VIP nugarėlės</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="bronze">
+        <span class="theme-swatch" style="background:#1c120a url('./themes/bronze-back.jpg') center/cover no-repeat;border-color:#ffe0a6;"></span>
+        <span class="theme-meta">
+          <span class="theme-name">🛋️ VIP Bronza</span>
+          <span class="theme-desc">Šilta bronza, kava, auksas ir VIP nugarėlės</span>
+        </span>
+        <span class="theme-check">✓</span>
+      </button>
+      <button class="theme-opt" data-theme-id="villa">
+        <span class="theme-swatch" style="background:#0c1e22 url('./themes/villa-back.jpg') center/cover no-repeat;border-color:#ffe2a6;"></span>
+        <span class="theme-meta">
+          <span class="theme-name">🏖️ VIP Vila</span>
+          <span class="theme-desc">Tropinis baseinas, vakarėjančios palmės ir VIP nugarėlės</span>
         </span>
         <span class="theme-check">✓</span>
       </button>
@@ -4395,7 +4485,9 @@
     sunset: '#180b05',
     sapphire: '#050e1c',
     bordo: '#14060a',
-    forest: '#06140e'
+    forest: '#06140e',
+    bronze: '#140d07',
+    villa: '#081417'
   };
   function applyTheme(themeId){
     const id = THEME_COLORS[themeId] ? themeId : 'default';
