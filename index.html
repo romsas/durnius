@@ -184,6 +184,17 @@
   .opp.attacker{border-color:#f87171;box-shadow:0 0 14px rgba(248,113,113,.3);background:rgba(127,29,29,.22);}
   .opp.defender{border-color:var(--gold-bright);box-shadow:0 0 14px rgba(255,215,105,.28);background:rgba(120,83,10,.22);}
   .opp.out{opacity:.45;}
+  #opponents.four-opps{gap:4px;}
+  #opponents.four-opps .opp{min-width:0;padding:5px 4px 6px;border-radius:11px;gap:3px;}
+  #opponents.four-opps .opp-head{gap:4px;}
+  #opponents.four-opps .opp .avatar{width:24px;height:24px;font-size:13px;}
+  #opponents.four-opps .opp .oname{font-size:10.5px;max-width:60px;}
+  #opponents.four-opps .opp .orole{font-size:9px;}
+  #opponents.four-opps .opp-cards-wrap{min-width:50px;height:28px;padding:0 4px;}
+  #opponents.four-opps .opp-fan{height:24px;}
+  #opponents.four-opps .mini-card{width:15px;height:22px;margin-left:-9px;}
+  #opponents.four-opps .mini-card:first-child{margin-left:0;}
+  #opponents.four-opps .opp-badge{min-width:19px;height:19px;font-size:10.5px;padding:0 4px;}
   .opp-head{display:flex;align-items:center;gap:7px;width:100%;justify-content:center;}
   .opp .avatar{
     width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#155c42,#0a3325);
@@ -668,7 +679,7 @@
 
     <div id="panelOnline" style="display:none;flex-direction:column;gap:9px;">
       <div class="row" style="justify-content:space-between;">
-        <div class="label">Žaisti internetu (2–4 žaidėjai)</div>
+        <div class="label">Žaisti internetu (2–5 žaidėjai)</div>
         <span class="net-badge" id="netBadge"><span class="dot warn" id="netDot"></span><span id="netTxt">Tikrinama…</span></span>
       </div>
       <div class="row" style="justify-content:space-between;align-items:center;">
@@ -693,6 +704,7 @@
         <button data-v="1" class="on">1 botas</button>
         <button data-v="2">2 botai</button>
         <button data-v="3">3 botai</button>
+        <button data-v="4">4 botai</button>
       </div>
       <div class="seg" id="soloMode">
         <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
@@ -745,6 +757,7 @@
       <button data-v="2" class="on">2 ž.</button>
       <button data-v="3">3 ž.</button>
       <button data-v="4">4 ž.</button>
+      <button data-v="5">5 ž.</button>
     </div>
     <div class="seg" id="hostMode">
       <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
@@ -1133,8 +1146,9 @@
 
     newGame(opts){
       const mode = opts.mode === 'transfer' ? 'transfer' : 'classic';
-      const deckSize = DECK_RANGES[opts.deckSize] ? opts.deckSize : 36;
-      const numPlayers = Math.max(2, Math.min(4, (opts.numPlayers | 0) || 2));
+      const numPlayers = Math.max(2, Math.min(5, (opts.numPlayers | 0) || 2));
+      let deckSize = DECK_RANGES[opts.deckSize] ? opts.deckSize : 36;
+      if (numPlayers >= 5 && deckSize < 36) deckSize = 36;
       const deck = shuffle(createDeck(deckSize), opts.rng);
       const players = [];
       for (let i = 0; i < numPlayers; i++){
@@ -3390,6 +3404,7 @@
     const oppEl = $('opponents');
     oppEl.innerHTML = '';
     const n = vs.players.length;
+    oppEl.classList.toggle('four-opps', n >= 5);
     const isThrowPhase = vs.table.length > 0 && (vs.takingInProgress || vs.table.every(p => p.defense !== null));
     for (let i = 1; i < n; i++){
       const pl = vs.players[(vs.viewerId + i) % n];
@@ -3743,14 +3758,38 @@
   /* =========================================================================
    * 6. WIRING & INITIALIZATION
    * ========================================================================= */
-  bindSeg('soloBots');
+  bindSeg('soloBots', val => {
+    if (parseInt(val, 10) >= 4 && getSegVal('soloDeck') === '24'){
+      $('soloDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '36'));
+      toast('5 žaidėjams reikia bent 36 kortų kaladės.');
+    }
+  });
   bindSeg('soloMode');
-  bindSeg('soloDeck');
+  bindSeg('soloDeck', val => {
+    if (val === '24' && parseInt(getSegVal('soloBots'), 10) >= 4){
+      $('soloDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '36'));
+      toast('5 žaidėjams 24 kortų neužtenka — parinkta 36 kortos.');
+    }
+  });
   bindSeg('soloSpeed');
   bindSeg('soloTimer');
-  bindSeg('hostPlayers', () => { renderHostLobby(); broadcastLobby(); });
+  bindSeg('hostPlayers', val => {
+    if (parseInt(val, 10) >= 5 && getSegVal('hostDeck') === '24'){
+      $('hostDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '36'));
+      toast('5 žaidėjams reikia bent 36 kortų kaladės.');
+    }
+    renderHostLobby();
+    broadcastLobby();
+  });
   bindSeg('hostMode', () => { renderHostLobby(); broadcastLobby(); });
-  bindSeg('hostDeck', () => { renderHostLobby(); broadcastLobby(); });
+  bindSeg('hostDeck', val => {
+    if (val === '24' && parseInt(getSegVal('hostPlayers'), 10) >= 5){
+      $('hostDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '36'));
+      toast('5 žaidėjams 24 kortų neužtenka — parinkta 36 kortos.');
+    }
+    renderHostLobby();
+    broadcastLobby();
+  });
   bindSeg('hostTimer', () => { renderHostLobby(); broadcastLobby(); });
   bindSeg('hostBots', () => { renderHostLobby(); broadcastLobby(); });
 
