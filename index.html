@@ -678,14 +678,13 @@
       <div class="seatlist" id="roomsList">
         <div class="hint">Ieškoma aktyvių kambarių…</div>
       </div>
-      <div class="divider"></div>
-      <div id="joinInline" style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn" id="btnHost">🏠 Sukurti naują kambarį</button>
+      <div class="hint" id="joinHint"></div>
+      <button class="btn ghost small" id="btnToggleCodeJoin" style="font-size:11.5px;opacity:.75;">🔑 Jungtis su kodu (atsarginis)</button>
+      <div id="joinInline" style="display:none;flex-direction:column;gap:8px;">
         <input type="text" id="joinCode" class="code" maxlength="4" placeholder="KODAS" autocomplete="off">
         <button class="btn" id="btnJoin">🔑 Prisijungti su kodu</button>
-        <div class="hint" id="joinHint">Pasirink kambarį viršuje arba įvesk 4 simbolių kodą.</div>
       </div>
-      <div class="divider"></div>
-      <button class="btn ghost" id="btnHost">🏠 Sukurti naują kambarį</button>
     </div>
 
     <div id="panelBots" style="display:none;flex-direction:column;gap:9px;">
@@ -2267,7 +2266,7 @@
         div.style.gap = '8px';
         const modeTxt = r.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis';
         const info = `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;">` +
-          `<span style="font-weight:800;font-size:13.5px;">👑 ${escapeHtml(r.hostName)} <span style="color:var(--gold-bright);">(${escapeHtml(r.code)})</span></span>` +
+          `<span style="font-weight:800;font-size:13.5px;">👑 ${escapeHtml(r.hostName)}</span>` +
           `<span style="font-size:11px;color:#9fc4b0;">${r.playersCount}/${r.maxPlayers} ž. • ${modeTxt} • ${r.deckSize} k.</span>` +
         `</div>`;
         if (r.status === 'playing'){
@@ -2276,18 +2275,21 @@
           div.innerHTML = info + `<span class="tag">🔒 Pilnas</span>`;
         } else {
           div.innerHTML = info;
+          div.style.cursor = 'pointer';
+          div.addEventListener('click', () => joinOnlineRoom(r.code));
           const btn = document.createElement('button');
           btn.className = 'btn small';
           btn.style.padding = '6px 12px';
           btn.style.fontSize = '12px';
           btn.textContent = 'Prisijungti';
-          btn.addEventListener('click', () => joinOnlineRoom(r.code));
+          btn.addEventListener('click', ev => { ev.stopPropagation(); joinOnlineRoom(r.code); });
           div.appendChild(btn);
         }
         list.appendChild(div);
       });
     } catch(_){
-      list.innerHTML = '<div class="hint">Kambarių sąrašas laikinai nepasiekiamas – naudok kodą apačioje.</div>';
+      list.innerHTML = '<div class="hint">Kambarių sąrašas laikinai nepasiekiamas – gali jungtis su kodu apačioje.</div>';
+      $('joinInline').style.display = 'flex';
     }
   }
 
@@ -3833,6 +3835,11 @@
   $('btnModeOnline').addEventListener('click', () => selectHomeMode('online'));
   $('btnModeBots').addEventListener('click', () => selectHomeMode('bots'));
   $('btnRefreshRooms').addEventListener('click', loadActiveRooms);
+  $('btnToggleCodeJoin').addEventListener('click', () => {
+    const ji = $('joinInline');
+    ji.style.display = ji.style.display === 'none' ? 'flex' : 'none';
+    if (ji.style.display === 'flex') $('joinCode').focus();
+  });
   window.addEventListener('pagehide', () => {
     if (app.role === 'host' && app.roomCode) unpublishHostRoom(app.roomCode);
   });
@@ -4059,6 +4066,7 @@
   const roomParam = (params.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   if (roomParam.length === 4){
     selectHomeMode('online');
+    $('joinInline').style.display = 'flex';
     $('joinCode').value = roomParam;
     $('btnJoin').classList.add('joinhl');
     $('joinHint').textContent = `Rastas pakvietimas į kambarį ${roomParam}! Paspausk „Prisijungti“.`;
