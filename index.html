@@ -10,7 +10,6 @@
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>Durnius — Kortų žaidimas</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <style>
   :root{
     --felt1:#0c4532; --felt2:#052218;
@@ -2381,19 +2380,22 @@
   /* =========================================================================
    * 4. GAME CONTROLLER (Solo + Online Authoritative Host + Guest)
    * ========================================================================= */
-  const PEER_PREFIX = 'durnius-lt-v1-';
   const API_BASE = 'https://namu-serveris.tailc4b9b0.ts.net';
-  const PEER_CONFIG = {
-    debug: 0,
-    config: {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' }
-      ]
+
+  async function relayPost(path, data, keepalive=false){
+    try {
+      const res = await fetch(API_BASE + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(data),
+        keepalive: !!keepalive
+      });
+      const json = await res.json().catch(() => null);
+      return { ok: res.ok, status: res.status, data: json };
+    } catch(_){
+      return { ok: false, status: 0, data: null };
     }
-  };
+  }
 
   const app = {
     role: 'solo',          // 'solo' | 'host' | 'guest'
@@ -2908,18 +2910,15 @@
     scheduleAI();
   }
 
-  /* --- Host Online Room (PeerJS WebRTC P2P, no Tailscale needed) --- */
+  /* --- Host Online Room (HTTPS Relay via namu-serveris — works on 5G/4G/WiFi/iOS/Android) --- */
   function createOnlineRoom(){
     const myName = requireMyName();
     if (!myName) return;
-    if (typeof Peer === 'undefined'){
-      toast('Nepavyko užkrauti PeerJS (patikrink interneto ryšį).');
-      return;
-    }
     cleanupNetwork();
     app.role = 'host';
     app.mySeat = 0;
     const code = genRoomCode();
+    const hostId = 'H_' + Math.random().toString(36).slice(2, 10);
     app.roomCode = code;
     app.sessionScores = {};
     app.lobbyPlayers = [{ name: myName, isHost: true, peerId: 'HOST', clientId: getClientId() }];
@@ -2927,73 +2926,161 @@
     $('hostCode').textContent = code;
     $('hostNetDot').className = 'dot warn';
     $('hostNetTxt').textContent = 'Kuriama…';
-    $('hostHint').textContent = 'Jungiamasi prie viešo WebRTC serverio…';
+    $('hostHint').textContent = 'Jungiamasi prie serverio…';
     $('hostHint').className = 'hint';
     showScreen('host');
     renderHostLobby();
 
-    const peer = new Peer(PEER_PREFIX + code, PEER_CONFIG);
-    app.peer = peer;
+    const relay = {
+      kind: 'host',
+      code,
+      peerId: hostId,
+      open: false,
+      destroyed: false,
+      disconnected: false,
+      lastSeq: 0,
+      abortCtrl: null,
+      polling: false,
+      destroy(){
+        if (this.destroyed) return;
+        this.destroyed = true;
+        this.open = false;
+        try { if (this.abortCtrl) this.abortCtrl.abort(); } catch(_){}
+        relayPost('/api/relay/leave', { code, peerId: hostId }, true);
+      },
+      reconnect(){
+        if (this.destroyed || app.peer !== this) return;
+        try { if (this.abortCtrl) this.abortCtrl.abort(); } catch(_){}
+        if (!this.polling) startHostPoll();
+      }
+    };
+    app.peer = relay;
 
-    function scheduleHostReconnect(){
-      if (app.role !== 'host' || app.peer !== peer || peer.destroyed) return;
-      clearTimeout(app.reconnectTimer);
-      app.reconnectAttempts = (app.reconnectAttempts || 0) + 1;
-      if (app.reconnectAttempts > 10){
+    function makeGuestConn(guestPeerId){
+      let sendChain = Promise.resolve();
+      return {
+        peer: guestPeerId,
+        open: true,
+        send(msg){
+          if (!this.open || relay.destroyed) return;
+          sendChain = sendChain
+            .then(() => relayPost('/api/relay/send', { code, fromId: hostId, toId: guestPeerId, msg }))
+            .catch(() => {});
+        },
+        close(){
+          this.open = false;
+        }
+      };
+    }
+
+    async function startHostPoll(){
+      if (relay.polling || relay.destroyed || app.peer !== relay) return;
+      relay.polling = true;
+      let errCount = 0;
+      try {
+        while (!relay.destroyed && app.peer === relay){
+          const ctrl = new AbortController();
+          relay.abortCtrl = ctrl;
+          const tmo = setTimeout(() => ctrl.abort(), 18000);
+          let res = null;
+          let data = null;
+          try {
+            res = await fetch(
+              `${API_BASE}/api/relay/poll?code=${encodeURIComponent(code)}&peerId=${encodeURIComponent(hostId)}&since=${relay.lastSeq}&wait=12`,
+              { cache: 'no-store', signal: ctrl.signal }
+            );
+            data = await res.json().catch(() => null);
+          } catch(_){
+            res = null;
+          } finally {
+            clearTimeout(tmo);
+          }
+          if (relay.destroyed || app.peer !== relay) break;
+
+          if (res && res.ok && data && data.ok){
+            errCount = 0;
+            if (relay.disconnected){
+              relay.disconnected = false;
+              app.reconnectAttempts = 0;
+              $('hostNetDot').className = 'dot on';
+              $('hostNetTxt').textContent = 'Online';
+              $('hostHint').textContent = 'Ryšys atkurtas! Kambarys aktyvus.';
+              $('hostHint').className = 'hint ok';
+              publishHostRoom();
+            }
+            if (typeof data.lastSeq === 'number' && data.lastSeq > relay.lastSeq){
+              relay.lastSeq = data.lastSeq;
+            }
+            for (const ev of (data.events || [])){
+              if (!ev || !ev.msg) continue;
+              if (ev.msg.type === '__PEER_LEFT__'){
+                handleGuestDisconnect(ev.from);
+                continue;
+              }
+              const existing = app.guestConns.get(ev.from);
+              const conn = existing ? existing.conn : makeGuestConn(ev.from);
+              handleHostIncoming(conn, ev.msg);
+            }
+            continue;
+          }
+
+          if (res && (res.status === 410 || res.status === 404)){
+            // Server restarted or pruned idle room — silently re-register same code
+            const re = await relayPost('/api/relay/host', { code, hostId });
+            if (re.ok){
+              relay.lastSeq = 0;
+              publishHostRoom();
+              continue;
+            }
+          }
+
+          errCount++;
+          relay.disconnected = true;
+          app.reconnectAttempts = errCount;
+          if (errCount > 10){
+            $('hostNetDot').className = 'dot err';
+            $('hostNetTxt').textContent = 'Klaida';
+            $('hostHint').textContent = 'Nepavyko atkurti ryšio per 20 s. Sukurk kambarį iš naujo.';
+            $('hostHint').className = 'hint err';
+            break;
+          }
+          $('hostNetDot').className = 'dot warn';
+          $('hostNetTxt').textContent = `Jungiamasi (${errCount}/10)`;
+          $('hostHint').textContent = `Ryšys nutrūko – jungiamasi iš naujo (${errCount}/10)…`;
+          $('hostHint').className = 'hint';
+          await new Promise(r => { app.reconnectTimer = setTimeout(r, 2000); });
+        }
+      } finally {
+        relay.polling = false;
+      }
+    }
+
+    (async () => {
+      const res = await relayPost('/api/relay/host', { code, hostId });
+      if (relay.destroyed || app.peer !== relay) return;
+      if (res.status === 409){
+        toast('Kodas užimtas, generuojamas naujas…');
+        setTimeout(createOnlineRoom, 300);
+        return;
+      }
+      if (!res.ok){
         $('hostNetDot').className = 'dot err';
         $('hostNetTxt').textContent = 'Klaida';
-        $('hostHint').textContent = 'Nepavyko atkurti ryšio per 20 s. Sukurk kambarį iš naujo.';
+        $('hostHint').textContent = 'Nepavyko pasiekti serverio. Patikrink internetą ir bandyk dar kartą.';
         $('hostHint').className = 'hint err';
         return;
       }
-      $('hostNetDot').className = 'dot warn';
-      $('hostNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
-      $('hostHint').textContent = `Ryšys nutrūko – jungiamasi iš naujo (${app.reconnectAttempts}/10)…`;
-      $('hostHint').className = 'hint';
-      app.reconnectTimer = setTimeout(() => {
-        if (app.role !== 'host' || app.peer !== peer || peer.destroyed) return;
-        try { peer.reconnect(); } catch(_){}
-      }, 2000);
-    }
-
-    peer.on('open', () => {
-      clearTimeout(app.reconnectTimer);
+      relay.open = true;
       app.reconnectAttempts = 0;
       $('hostNetDot').className = 'dot on';
       $('hostNetTxt').textContent = 'Online';
-      $('hostHint').textContent = 'Kambarys paruoštas! Nusiųsk kodą arba nuorodą draugams.';
+      $('hostHint').textContent = 'Kambarys paruoštas! Draugai mato jį sąraše arba gali jungtis su kodu.';
       $('hostHint').className = 'hint ok';
       publishHostRoom();
       clearInterval(app.roomHeartbeatTimer);
       app.roomHeartbeatTimer = setInterval(publishHostRoom, 7000);
-    });
-
-    peer.on('disconnected', () => {
-      scheduleHostReconnect();
-    });
-
-    peer.on('error', err => {
-      if (err.type === 'unavailable-id'){
-        toast('Kodas užimtas, generuojamas naujas…');
-        setTimeout(createOnlineRoom, 400);
-      } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(err.type)){
-        scheduleHostReconnect();
-      } else {
-        $('hostNetDot').className = 'dot err';
-        $('hostNetTxt').textContent = 'Klaida';
-        $('hostHint').textContent = 'Ryšio klaida: ' + (err.message || err.type);
-        $('hostHint').className = 'hint err';
-      }
-    });
-
-    peer.on('connection', conn => {
-      conn.on('open', () => {
-        // Wait for HELLO with guest name
-      });
-      conn.on('data', msg => handleHostIncoming(conn, msg));
-      conn.on('close', () => handleGuestDisconnect(conn.peer));
-      conn.on('error', () => handleGuestDisconnect(conn.peer));
-    });
+      startHostPoll();
+    })();
   }
 
   function handleHostIncoming(conn, msg){
@@ -3210,7 +3297,7 @@
     scheduleAI();
   }
 
-  /* --- Guest Join Online Room --- */
+  /* --- Guest Join Online Room (HTTPS Relay via namu-serveris) --- */
   function joinOnlineRoom(rawCode, isAutoRetry=false){
     const myName = requireMyName();
     if (!myName) return;
@@ -3218,10 +3305,6 @@
     if (code.length !== 4){
       $('joinHint').textContent = 'Įvesk tiksliai 4 simbolių kodą.';
       $('joinHint').className = 'hint err';
-      return;
-    }
-    if (typeof Peer === 'undefined'){
-      toast('Nepavyko užkrauti PeerJS (patikrink interneto ryšį).');
       return;
     }
 
@@ -3233,82 +3316,123 @@
     $('joinHint').textContent = `Jungiamasi prie kambario ${code}…`;
     $('joinHint').className = 'hint';
 
-    const peer = new Peer(undefined, PEER_CONFIG);
-    app.peer = peer;
+    const peerId = 'G_' + Math.random().toString(36).slice(2, 10);
+    const relay = {
+      kind: 'guest',
+      code,
+      peerId,
+      open: false,
+      destroyed: false,
+      disconnected: false,
+      lastSeq: 0,
+      abortCtrl: null,
+      polling: false,
+      destroy(){
+        if (this.destroyed) return;
+        this.destroyed = true;
+        this.open = false;
+        try { if (this.abortCtrl) this.abortCtrl.abort(); } catch(_){}
+        relayPost('/api/relay/leave', { code, peerId }, true);
+      },
+      reconnect(){
+        if (this.destroyed || app.peer !== this) return;
+        try { if (this.abortCtrl) this.abortCtrl.abort(); } catch(_){}
+        if (!this.polling) startGuestPoll();
+      }
+    };
+    app.peer = relay;
 
-    let joinTimeout = null;
-    peer.on('open', () => {
-      if (app.peer !== peer) return;
-      const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
-      app.hostConn = conn;
+    function handleGuestLost(){
+      const prevRoom = app.roomCode;
+      if (!prevRoom || app.role !== 'guest' || relay.destroyed || app.peer !== relay) return;
+      if ((app.reconnectAttempts || 0) < 10){
+        app.reconnectAttempts = (app.reconnectAttempts || 0) + 1;
+        $('guestNetDot').className = 'dot warn';
+        $('guestNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
+        toast(`Ryšys nutrūko – jungiamasi iš naujo (${app.reconnectAttempts}/10)…`);
+        app.reconnectTimer = setTimeout(() => {
+          if (app.role === 'guest' && app.roomCode === prevRoom) joinOnlineRoom(prevRoom, true);
+        }, 2000);
+        return;
+      }
+      toast('Ryšys nutrūko – gali grįžti į tą pačią vietą!');
+      cleanupNetwork();
+      resetGameOverUI();
+      showScreen('home');
+      $('reconnectTxt').textContent = `Grįžti į kambarį ${prevRoom}?`;
+      $('reconnectBar').style.display = 'flex';
+      $('reconnectBar').dataset.room = prevRoom;
+    }
 
-      joinTimeout = setTimeout(() => {
-        if (!conn.open && app.peer === peer){
-          if (isAutoRetry && app.reconnectAttempts < 10){
-            app.reconnectAttempts++;
-            $('guestNetDot').className = 'dot warn';
-            $('guestNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
-            app.reconnectTimer = setTimeout(() => joinOnlineRoom(code, true), 2000);
-            return;
+    async function startGuestPoll(){
+      if (relay.polling || relay.destroyed || app.peer !== relay) return;
+      relay.polling = true;
+      let errCount = 0;
+      try {
+        while (!relay.destroyed && app.peer === relay){
+          const ctrl = new AbortController();
+          relay.abortCtrl = ctrl;
+          const tmo = setTimeout(() => ctrl.abort(), 18000);
+          let res = null;
+          let data = null;
+          try {
+            res = await fetch(
+              `${API_BASE}/api/relay/poll?code=${encodeURIComponent(code)}&peerId=${encodeURIComponent(peerId)}&since=${relay.lastSeq}&wait=12`,
+              { cache: 'no-store', signal: ctrl.signal }
+            );
+            data = await res.json().catch(() => null);
+          } catch(_){
+            res = null;
+          } finally {
+            clearTimeout(tmo);
           }
-          $('joinHint').textContent = `Nepavyko rasti kambario „${code}“. Patikrink kodą.`;
-          $('joinHint').className = 'hint err';
-          unpublishHostRoom(code);
-          cleanupNetwork();
-          showScreen('home');
-          setTimeout(loadActiveRooms, 250);
-        }
-      }, isAutoRetry ? 2000 : 9000);
+          if (relay.destroyed || app.peer !== relay) break;
 
-      conn.on('open', () => {
-        clearTimeout(joinTimeout);
-        clearTimeout(app.reconnectTimer);
-        app.reconnectAttempts = 0;
-        try { sessionStorage.setItem('durnius_last_room', code); } catch(_){}
-        $('reconnectBar').style.display = 'none';
-        conn.send({ type: 'HELLO', name: myName, clientId: getClientId() });
-        $('guestCodeLbl').textContent = code;
-        $('guestNetDot').className = 'dot on';
-        $('guestNetTxt').textContent = 'Prisijungta';
-        if (app.screen !== 'game') showScreen('guest');
-      });
+          if (res && res.ok && data && data.ok){
+            errCount = 0;
+            if (relay.disconnected){
+              relay.disconnected = false;
+              app.reconnectAttempts = 0;
+              $('guestNetDot').className = 'dot on';
+              $('guestNetTxt').textContent = 'Prisijungta';
+            }
+            if (typeof data.lastSeq === 'number' && data.lastSeq > relay.lastSeq){
+              relay.lastSeq = data.lastSeq;
+            }
+            for (const ev of (data.events || [])){
+              if (ev && ev.msg) handleGuestIncoming(ev.msg);
+            }
+            continue;
+          }
 
-      conn.on('data', msg => handleGuestIncoming(msg));
+          if (res && (res.status === 410 || res.status === 404)){
+            if (app.hostConn) app.hostConn.open = false;
+            relay.open = false;
+            handleGuestLost();
+            break;
+          }
 
-      conn.on('close', () => {
-        clearTimeout(joinTimeout);
-        const prevRoom = app.roomCode;
-        if (!prevRoom || app.role !== 'guest') return;
-        if ((app.reconnectAttempts || 0) < 10){
-          app.reconnectAttempts = (app.reconnectAttempts || 0) + 1;
+          errCount++;
+          relay.disconnected = true;
+          if (errCount > 10){
+            if (app.hostConn) app.hostConn.open = false;
+            relay.open = false;
+            handleGuestLost();
+            break;
+          }
           $('guestNetDot').className = 'dot warn';
-          $('guestNetTxt').textContent = `Jungiamasi (${app.reconnectAttempts}/10)`;
-          toast(`Ryšys nutrūko – jungiamasi iš naujo (${app.reconnectAttempts}/10)…`);
-          app.reconnectTimer = setTimeout(() => {
-            if (app.role === 'guest' && app.roomCode === prevRoom) joinOnlineRoom(prevRoom, true);
-          }, 2000);
-          return;
+          $('guestNetTxt').textContent = `Jungiamasi (${errCount}/10)`;
+          await new Promise(r => { app.reconnectTimer = setTimeout(r, 2000); });
         }
-        toast('Ryšys nutrūko – gali grįžti į tą pačią vietą!');
-        cleanupNetwork();
-        resetGameOverUI();
-        showScreen('home');
-        $('reconnectTxt').textContent = `Grįžti į kambarį ${prevRoom}?`;
-        $('reconnectBar').style.display = 'flex';
-        $('reconnectBar').dataset.room = prevRoom;
-      });
+      } finally {
+        relay.polling = false;
+      }
+    }
 
-      conn.on('error', () => {
-        clearTimeout(joinTimeout);
-        $('joinHint').textContent = 'Nepavyko prisijungti prie kambario.';
-        $('joinHint').className = 'hint err';
-      });
-    });
-
-    peer.on('error', err => {
-      if (app.peer !== peer) return;
-      clearTimeout(joinTimeout);
-      if (err.type === 'peer-unavailable'){
+    (async () => {
+      const res = await relayPost('/api/relay/join', { code, peerId });
+      if (relay.destroyed || app.peer !== relay) return;
+      if (!res.ok){
         if (isAutoRetry && app.reconnectAttempts < 10){
           app.reconnectAttempts++;
           $('guestNetDot').className = 'dot warn';
@@ -3316,17 +3440,46 @@
           app.reconnectTimer = setTimeout(() => joinOnlineRoom(code, true), 2000);
           return;
         }
-        $('joinHint').textContent = `Kambarys „${code}“ jau nebeegzistuoja – sąrašas atnaujintas.`;
+        if (res.status === 404){
+          $('joinHint').textContent = `Kambarys „${code}“ jau nebeegzistuoja – sąrašas atnaujintas.`;
+          unpublishHostRoom(code);
+        } else {
+          $('joinHint').textContent = 'Nepavyko prisijungti prie serverio. Patikrink internetą.';
+        }
         $('joinHint').className = 'hint err';
-        unpublishHostRoom(code);
         cleanupNetwork();
         showScreen('home');
         setTimeout(loadActiveRooms, 250);
         return;
       }
-      $('joinHint').textContent = 'Ryšio klaida: ' + err.type;
-      $('joinHint').className = 'hint err';
-    });
+
+      let sendChain = Promise.resolve();
+      const conn = {
+        peer: 'HOST',
+        open: true,
+        send(msg){
+          if (!this.open || relay.destroyed) return;
+          sendChain = sendChain
+            .then(() => relayPost('/api/relay/send', { code, fromId: peerId, toId: 'HOST', msg }))
+            .catch(() => {});
+        },
+        close(){
+          this.open = false;
+        }
+      };
+      app.hostConn = conn;
+      relay.open = true;
+      clearTimeout(app.reconnectTimer);
+      app.reconnectAttempts = 0;
+      try { sessionStorage.setItem('durnius_last_room', code); } catch(_){}
+      $('reconnectBar').style.display = 'none';
+      conn.send({ type: 'HELLO', name: myName, clientId: getClientId() });
+      $('guestCodeLbl').textContent = code;
+      $('guestNetDot').className = 'dot on';
+      $('guestNetTxt').textContent = 'Prisijungta';
+      if (app.screen !== 'game') showScreen('guest');
+      startGuestPoll();
+    })();
   }
 
   function handleGuestIncoming(msg){
@@ -4679,7 +4832,7 @@
     }
   } catch(_){}
 
-  // Check PeerJS availability & register PWA Service Worker
+  // Check server health & register PWA Service Worker
   window.addEventListener('load', () => {
     if ('serviceWorker' in navigator && location.protocol !== 'file:'){
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -4692,24 +4845,34 @@
         $('reconnectBar').style.display = 'flex';
       }
     } catch(_){}
-    if (typeof Peer !== 'undefined'){
-      $('netDot').className = 'dot on';
-      $('netTxt').textContent = 'Online paruošta';
-    } else {
-      $('netDot').className = 'dot err';
-      $('netTxt').textContent = 'Tik offline AI';
-    }
+    fetch(API_BASE + '/api/health', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d && d.ok){
+          $('netDot').className = 'dot on';
+          $('netTxt').textContent = 'Online paruošta';
+        } else {
+          $('netDot').className = 'dot err';
+          $('netTxt').textContent = 'Serveris nepasiekiamas';
+        }
+      })
+      .catch(() => {
+        $('netDot').className = 'dot err';
+        $('netTxt').textContent = 'Tik offline AI';
+      });
   });
 
   function tryAutoReconnectNow(){
-    if (app.role === 'host' && app.peer && !app.peer.destroyed && app.peer.disconnected){
+    if (app.role === 'host' && app.peer && !app.peer.destroyed){
       clearTimeout(app.reconnectTimer);
-      $('hostNetDot').className = 'dot warn';
-      $('hostNetTxt').textContent = 'Jungiamasi…';
       try { app.peer.reconnect(); } catch(_){}
-    } else if (app.role === 'guest' && app.roomCode && (!app.hostConn || !app.hostConn.open)){
+    } else if (app.role === 'guest' && app.roomCode){
       clearTimeout(app.reconnectTimer);
-      joinOnlineRoom(app.roomCode, true);
+      if (app.peer && !app.peer.destroyed && app.hostConn && app.hostConn.open){
+        try { app.peer.reconnect(); } catch(_){}
+      } else {
+        joinOnlineRoom(app.roomCode, true);
+      }
     }
   }
   document.addEventListener('visibilitychange', () => {
