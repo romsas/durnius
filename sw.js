@@ -1,5 +1,5 @@
 /* Durnius — lightweight Service Worker (network-first HTML, cache-first assets) */
-const CACHE_NAME = 'durnius-v27';
+const CACHE_NAME = 'durnius-v28';
 const PRECACHE = ['./', './index.html', './manifest.json', './icon.svg', './themes/vip-back.jpg', './themes/emerald-back.jpg', './themes/plum-back.jpg'];
 const OFFLINE_PAGE = './index.html';
 
@@ -32,9 +32,9 @@ self.addEventListener('fetch', (event) => {
     (req.headers.get('accept') || '').includes('text/html');
 
   if (isHTML) {
-    // Network-first: fresh GitHub Pages deploy wins; cache keeps Solo vs AI offline.
+    // Network-first (bypassing GitHub Pages 10-min HTTP cache): fresh deploy wins; cache keeps Solo vs AI offline.
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));

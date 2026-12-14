@@ -1031,7 +1031,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v28</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -2822,7 +2822,9 @@
           `<span style="font-weight:800;font-size:13.5px;">👑 ${escapeHtml(r.hostName)}</span>` +
           `<span style="font-size:11px;color:#9fc4b0;">${r.playersCount}/${r.maxPlayers} ž. • ${modeTxt} • ${r.deckSize} k.</span>` +
         `</div>`;
-        if (r.status === 'playing'){
+        if (r.relay === false){
+          div.innerHTML = info + `<span class="tag" style="color:#fda4af;">⚠️ Sena versija</span>`;
+        } else if (r.status === 'playing'){
           div.innerHTML = info + `<span class="tag" style="color:#fde047;">🎮 Vyksta</span>`;
         } else if (r.playersCount >= r.maxPlayers){
           div.innerHTML = info + `<span class="tag">🔒 Pilnas</span>`;
