@@ -245,6 +245,34 @@
     background:linear-gradient(160deg, rgba(77,124,15,.72), rgba(41,37,10,.88))!important;
     box-shadow:0 0 18px rgba(163,230,53,.55), inset 0 0 12px rgba(132,204,22,.28)!important;
   }
+  .opp.card-played{
+    animation:oppPlayFlash .85s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes oppPlayFlash{
+    0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,215,105,0);}
+    22%{transform:scale(1.09) translateY(3px);box-shadow:0 0 0 3px #ffd769, 0 0 24px rgba(255,215,105,.85);}
+    65%{transform:scale(1.03);box-shadow:0 0 0 2px rgba(255,215,105,.65), 0 0 14px rgba(255,215,105,.45);}
+    100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,215,105,0);}
+  }
+  .card.just-played{
+    box-shadow:0 0 0 2.5px #ffd769, 0 0 20px rgba(255,215,105,.75)!important;
+  }
+  .played-by-tag{
+    position:absolute; left:50%; top:-15px; transform:translateX(-50%);
+    z-index:25; pointer-events:none; white-space:nowrap;
+    padding:2px 8px; border-radius:999px;
+    background:rgba(12,24,18,.94); border:1.5px solid #ffd769;
+    color:#fef08a; font-size:10.5px; font-weight:800; letter-spacing:.2px;
+    box-shadow:0 4px 12px rgba(0,0,0,.65);
+    animation:playedTagFade 1.35s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  @keyframes playedTagFade{
+    0%{opacity:0;transform:translate(-50%, 6px) scale(.85);}
+    16%{opacity:1;transform:translate(-50%, 0) scale(1.04);}
+    28%{opacity:1;transform:translate(-50%, 0) scale(1);}
+    78%{opacity:1;transform:translate(-50%, -2px) scale(1);}
+    100%{opacity:0;transform:translate(-50%, -9px) scale(.94);}
+  }
   .shame-tag{
     display:inline-flex;align-items:center;gap:3px;
     background:linear-gradient(180deg,#84cc16,#4d7c0f);border:1.5px solid #d9f99d;color:#142103;
@@ -1031,7 +1059,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v29</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v30</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -4129,7 +4157,8 @@
         : (isActiveThrower
             ? '⚔️ Dameta'
             : (pl.id === vs.attacker ? '⚔️ Puola' : (pl.id === vs.defender ? '🛡️ Ginasi' : 'Laukia')));
-      div.className = `opp ${roleCls}${isOppShame ? ' shame-loser' : ''}`;
+      const justPlayedOpp = !!(anim && (anim.type === 'ATTACK' || anim.type === 'DEFEND' || anim.type === 'TRANSFER') && anim.actor === pl.id);
+      div.className = `opp ${roleCls}${isOppShame ? ' shame-loser' : ''}${justPlayedOpp ? ' card-played' : ''}`;
       div.dataset.seat = pl.id;
 
       // Mini fanned card backs (up to 10 visible) + exact golden count badge
@@ -4217,20 +4246,33 @@
         // Smooth FLIP glide directly on the real card element (zero ghost overlap or flicker!)
         if (isNewAtk || isNewDef){
           const targetEl = isNewDef ? pEl.querySelector('.card.def') : atkEl;
-          const fromR = (anim.actor === vs.viewerId && app.lastDropRect)
+          const isMe = anim.actor === vs.viewerId;
+          const fromR = (isMe && app.lastDropRect)
             ? app.lastDropRect
             : getSeatAnchorRect(anim.actor, vs.viewerId);
+          const hadDrop = isMe && !!app.lastDropRect;
           app.lastDropRect = null;
           if (targetEl && targetEl.animate){
             const toR = targetEl.getBoundingClientRect();
             const dx = fromR.left - toR.left;
             const dy = fromR.top - toR.top;
             const endRot = isNewDef ? 'rotate(7deg)' : 'rotate(0deg)';
-            const startRot = anim.actor === vs.viewerId ? 'rotate(0deg)' : 'rotate(-10deg)';
+            const startRot = isMe ? 'rotate(0deg)' : 'rotate(-14deg)';
+            const flyDur = isMe ? (hadDrop ? 200 : 360) : 560;
+            targetEl.classList.add('just-played');
+            setTimeout(() => targetEl.classList.remove('just-played'), flyDur + 350);
             targetEl.animate([
-              { transform: `translate3d(${dx}px,${dy}px,0) ${startRot} scale(1.06)` },
+              { transform: `translate3d(${dx}px,${dy}px,0) ${startRot} scale(1.12)` },
               { transform: `translate3d(0,0,0) ${endRot} scale(1)` }
-            ], { duration: anim.actor === vs.viewerId ? 170 : 270, easing: 'cubic-bezier(.22,1,.36,1)' });
+            ], { duration: flyDur, easing: 'cubic-bezier(.22,.88,.28,1)' });
+          }
+          if (!isMe && vs.players[anim.actor]){
+            const tag = document.createElement('div');
+            tag.className = 'played-by-tag';
+            const icon = anim.type === 'TRANSFER' ? '🔁' : (isNewDef ? '🛡️' : '⚔️');
+            tag.textContent = `${icon} ${vs.players[anim.actor].name}`;
+            pEl.appendChild(tag);
+            setTimeout(() => tag.remove(), 1400);
           }
         }
       });
