@@ -1038,6 +1038,21 @@
     background:#0c1e22 url('./themes/villa-back.jpg') center/cover no-repeat;
     border:1.5px solid var(--gold);
   }
+  /* Random VIP photo pool override (all 38 VIP photos rotated randomly) */
+  html.vip-random-photos:not(.durnius-punish) body{
+    background:
+      linear-gradient(180deg, rgba(16,6,10,.56) 0%, rgba(16,6,10,.34) 46%, rgba(16,6,10,.72) 100%),
+      var(--vip-bg-img) center top/cover no-repeat #140408!important;
+  }
+  html.vip-random-photos:not(.durnius-punish) .card.back:not(.shame){
+    background:#140408 var(--vip-back-img) center top/cover no-repeat!important;
+    border:2px solid var(--gold-bright);
+    box-shadow:0 3px 10px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,215,105,.45);
+  }
+  html.vip-random-photos:not(.durnius-punish) .mini-card:not(.shame){
+    background:#140408 var(--vip-back-img) center top/cover no-repeat!important;
+    border:1.5px solid var(--gold);
+  }
   /* Durnius punishment override: replaces glamorous VIP women with Durnius photos for the loser */
   html.durnius-punish body{
     background:
@@ -1060,7 +1075,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v32</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v33</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -4827,9 +4842,34 @@
   }
   rotateDurniusPhotos();
 
+  const ALL_VIP_PHOTOS = [
+    './themes/vip-bg.jpg', './themes/vip-back.jpg',
+    './themes/emerald-bg.jpg', './themes/emerald-back.jpg',
+    './themes/plum-bg.jpg', './themes/plum-back.jpg',
+    './themes/sunset-bg.jpg', './themes/sunset-back.jpg',
+    './themes/sapphire-bg.jpg', './themes/sapphire-back.jpg',
+    './themes/bordo-bg.jpg', './themes/bordo-back.jpg',
+    './themes/forest-bg.jpg', './themes/forest-back.jpg',
+    './themes/bronze-bg.jpg', './themes/bronze-back.jpg',
+    './themes/villa-bg.jpg', './themes/villa-back.jpg',
+    ...Array.from({ length: 20 }, (_, i) => `./themes/vip/vip-${String(i + 1).padStart(2, '0')}.jpg`)
+  ];
+  let lastVipBgIdx = -1;
+  function rotateRandomVipPhotos(){
+    let bgIdx = Math.floor(Math.random() * ALL_VIP_PHOTOS.length);
+    if (bgIdx === lastVipBgIdx) bgIdx = (bgIdx + 1) % ALL_VIP_PHOTOS.length;
+    lastVipBgIdx = bgIdx;
+    let backIdx = Math.floor(Math.random() * ALL_VIP_PHOTOS.length);
+    if (backIdx === bgIdx) backIdx = (backIdx + 1) % ALL_VIP_PHOTOS.length;
+    document.documentElement.style.setProperty('--vip-bg-img', `url('${ALL_VIP_PHOTOS[bgIdx]}')`);
+    document.documentElement.style.setProperty('--vip-back-img', `url('${ALL_VIP_PHOTOS[backIdx]}')`);
+    document.documentElement.classList.add('vip-random-photos');
+  }
+
   function maybeRotateRandomTheme(){
     if (activeThemeMode === 'random'){
       setAppliedTheme(pickRandomVipTheme(activeAppliedTheme));
+      rotateRandomVipPhotos();
     }
   }
   function applyTheme(themeId){
@@ -4837,7 +4877,9 @@
     activeThemeMode = mode;
     if (mode === 'random'){
       setAppliedTheme(pickRandomVipTheme(activeAppliedTheme));
+      rotateRandomVipPhotos();
     } else {
+      document.documentElement.classList.remove('vip-random-photos');
       setAppliedTheme(mode);
     }
     $('themeGrid').querySelectorAll('.theme-opt').forEach(btn => {
