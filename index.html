@@ -1100,7 +1100,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v37</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v38</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -4348,17 +4348,24 @@
     }
     oppEl.classList.toggle('four-opps', oppSeats.length >= 4);
     const isThrowPhase = vs.table.length > 0 && (vs.takingInProgress || vs.table.every(p => p.defense !== null));
+    const readyRematchSet = new Set(vs.rematchReadySeats || []);
     for (const seatIdx of oppSeats){
       const pl = vs.players[seatIdx];
       const div = document.createElement('div');
       const isActiveThrower = isThrowPhase && pl.id === vs.thrower && !pl.out;
-      const isOppShame = (shameSeat !== null && pl.id === shameSeat);
-      const roleCls = pl.out ? 'out' : (isActiveThrower || pl.id === vs.attacker ? 'attacker' : (pl.id === vs.defender ? 'defender' : ''));
-      const roleTxt = pl.out
-        ? '🏆 Laimėjo'
-        : (isActiveThrower
-            ? '⚔️ Dameta'
-            : (pl.id === vs.attacker ? '⚔️ Puola' : (pl.id === vs.defender ? '🛡️ Ginasi' : 'Laukia')));
+      const isCurrentLoser = (vs.phase === 'gameover' && vs.loser !== null && pl.id === vs.loser);
+      const isOppShame = isCurrentLoser || (shameSeat !== null && pl.id === shameSeat);
+      const roleCls = isCurrentLoser ? '' : (pl.out ? 'out' : (isActiveThrower || pl.id === vs.attacker ? 'attacker' : (pl.id === vs.defender ? 'defender' : '')));
+      let roleTxt = isCurrentLoser
+        ? '🤡 DURNIUS'
+        : (pl.out
+            ? '🏆 Laimėjo'
+            : (isActiveThrower
+                ? '⚔️ Dameta'
+                : (pl.id === vs.attacker ? '⚔️ Puola' : (pl.id === vs.defender ? '🛡️ Ginasi' : 'Laukia'))));
+      if (vs.phase === 'gameover' && !pl.isAI && readyRematchSet.has(pl.id)){
+        roleTxt += ' • ✅';
+      }
       const justPlayedOpp = !!(anim && (anim.type === 'ATTACK' || anim.type === 'DEFEND' || anim.type === 'TRANSFER') && anim.actor === pl.id);
       div.className = `opp ${roleCls}${isOppShame ? ' shame-loser' : ''}${justPlayedOpp ? ' card-played' : ''}`;
       div.dataset.seat = pl.id;
@@ -4629,7 +4636,7 @@
 
     updateTimerPill();
 
-    // Game Over reveal: keep cards on table + show Durnius banner for 3s before opening modal
+    // Game Over at the table: keep cards & Durnius highlighted, then show START button for everyone
     if (vs.phase === 'gameover'){
       if (!app.gameOverShown){
         app.gameOverShown = true;
@@ -4642,19 +4649,70 @@
         } else {
           SFX.play('lose');
         }
+        reportGameResultToServer(vs);
         clearTimeout(app.gameOverTimer);
         app.gameOverTimer = setTimeout(() => {
           app.gameOverTimer = null;
           app.gameOverModalOpen = true;
-          hideDurniusBanner();
-          showGameOver(app.pendingGameOverVs || vs, true);
+          renderTableGameOverStart(app.pendingGameOverVs || vs);
         }, 3000);
       } else if (!app.gameOverModalOpen){
         app.pendingGameOverVs = vs;
       } else {
-        updateRematchUI(vs);
+        renderTableGameOverStart(vs);
       }
     }
+  }
+
+  function renderTableGameOverStart(vs){
+    const actEl = $('actions');
+    if (!actEl || !vs || vs.phase !== 'gameover') return;
+    actEl.innerHTML = '';
+    const isOnline = app.role === 'host' || app.role === 'guest';
+    const readySet = new Set(vs.rematchReadySeats || []);
+    const humans = vs.players.filter(p => !p.isAI);
+
+    const btn = document.createElement('button');
+    btn.className = 'tl-start-btn';
+    btn.style.width = 'min(82vw, 290px)';
+    btn.style.padding = '12px 20px';
+    btn.style.fontSize = '17px';
+
+    if (vs.isSpectator){
+      btn.disabled = true;
+      btn.textContent = '⏳ Laukiama kito raundo…';
+    } else if (!isOnline || humans.length <= 1){
+      btn.textContent = '▶ START';
+      btn.addEventListener('click', () => {
+        if (app.role === 'solo'){
+          resetGameOverUI();
+          startSolo();
+        } else if (app.peer && !app.peer.destroyed && app.roomCode){
+          relayPost('/api/game/action', { code: app.roomCode, peerId: app.peer.peerId, action: { type: 'REMATCH_READY' } });
+          btn.disabled = true;
+          btn.textContent = '⏳ Kraunama…';
+        }
+      });
+    } else {
+      const readyCount = humans.filter(p => readySet.has(p.id)).length;
+      const iAmReady = readySet.has(vs.viewerId);
+      if (iAmReady){
+        btn.classList.add('ready');
+        btn.disabled = true;
+        btn.textContent = `✅ PASIRUOŠĘS (${readyCount}/${humans.length})`;
+      } else {
+        btn.textContent = readyCount > 0 ? `▶ START (${readyCount}/${humans.length})` : '▶ START';
+        btn.addEventListener('click', () => {
+          if (app.peer && !app.peer.destroyed && app.roomCode){
+            relayPost('/api/game/action', { code: app.roomCode, peerId: app.peer.peerId, action: { type: 'REMATCH_READY' } });
+            btn.classList.add('ready');
+            btn.disabled = true;
+            btn.textContent = `✅ PASIRUOŠĘS…`;
+          }
+        });
+      }
+    }
+    actEl.appendChild(btn);
   }
 
   function updateRematchUI(vs){
