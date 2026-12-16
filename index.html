@@ -1075,7 +1075,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v34</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v35</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -1182,7 +1182,10 @@
       <button class="btn ghost small" id="btnCopyLink" style="flex:1;">🔗 Kopijuoti nuorodą</button>
     </div>
 
-    <div class="label">Žaidėjai kambaryje</div>
+    <div class="row" style="justify-content:space-between;align-items:center;">
+      <div class="label" style="margin:0;">Žaidėjai kambaryje</div>
+      <button class="btn ghost small" id="btnHostShuffle" style="padding:4px 10px;font-size:11.5px;">🔀 Išmaišyti</button>
+    </div>
     <div class="seatlist" id="hostSeats"></div>
 
     <div class="label">Kambario nustatymai</div>
@@ -1210,6 +1213,11 @@
     <div class="seg" id="hostBots">
       <button data-v="no" class="on">👥 Be botų</button>
       <button data-v="yes">🤖 Užpildyti botais</button>
+    </div>
+    <div class="label">Sėdėjimo eilė</div>
+    <div class="seg" id="hostShuffle">
+      <button data-v="no" class="on">Įprasta</button>
+      <button data-v="yes">🔀 Maišyti kas raundą</button>
     </div>
 
     <button class="btn" id="btnHostStart">▶ Pradėti žaidimą</button>
@@ -3173,13 +3181,14 @@
         $('hostMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === msg.mode));
         $('hostDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === msg.deckSize));
         $('hostBots').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'yes') === !!msg.fillBots));
+        $('hostShuffle').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'yes') === !!msg.shuffleSeats));
         $('hostTimer').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === (msg.turnTimerSec || 0)));
         if (screens.guest.classList.contains('active')) showScreen('host');
         renderHostLobby();
       } else {
         $('guestCodeLbl').textContent = msg.code || app.roomCode || '';
         $('guestSettingsPill').textContent =
-          `${msg.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis'} • ${msg.maxPlayers} ž. • ${msg.deckSize || 36} k. • ${msg.fillBots ? 'Su AI botais' : 'Be botų'}`;
+          `${msg.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis'} • ${msg.maxPlayers} ž. • ${msg.deckSize || 36} k. • ${msg.fillBots ? 'Su AI botais' : 'Be botų'}${msg.shuffleSeats ? ' • 🔀 Maišoma' : ''}`;
         const list = $('guestSeats');
         list.innerHTML = '';
         (msg.players || []).forEach(p => {
@@ -3232,6 +3241,7 @@
         mode: getSegVal('hostMode') || 'transfer',
         deckSize: parseInt(getSegVal('hostDeck'), 10) || 36,
         fillBots: getSegVal('hostBots') === 'yes',
+        shuffleSeats: getSegVal('hostShuffle') === 'yes',
         turnTimerSec: parseInt(getSegVal('hostTimer'), 10) || 0
       });
       if (app.role !== 'host') return;
@@ -3388,6 +3398,7 @@
       mode: getSegVal('hostMode') || 'transfer',
       deckSize: parseInt(getSegVal('hostDeck'), 10) || 36,
       fillBots: getSegVal('hostBots') === 'yes',
+      shuffleSeats: getSegVal('hostShuffle') === 'yes',
       turnTimerSec: parseInt(getSegVal('hostTimer'), 10) || 0
     });
   }
@@ -3417,6 +3428,7 @@
       }
       list.appendChild(div);
     }
+    if ($('btnHostShuffle')) $('btnHostShuffle').disabled = app.lobbyPlayers.length < 2;
     const startBtn = $('btnHostStart');
     if (fillBots){
       startBtn.disabled = false;
@@ -4591,6 +4603,12 @@
   });
   bindSeg('hostTimer', () => { renderHostLobby(); broadcastLobby(); });
   bindSeg('hostBots', () => { renderHostLobby(); broadcastLobby(); });
+  bindSeg('hostShuffle', () => { renderHostLobby(); broadcastLobby(); });
+  $('btnHostShuffle').addEventListener('click', async () => {
+    if (app.role !== 'host' || !app.roomCode || !app.peer || app.peer.destroyed) return;
+    const res = await relayPost('/api/game/shuffle', { code: app.roomCode, peerId: app.peer.peerId });
+    if (!res.ok && res.data && res.data.error) toast(res.data.error);
+  });
 
   $('btnReact').addEventListener('click', () => {
     $('sizeBar').classList.remove('open');
