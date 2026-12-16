@@ -1075,7 +1075,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v33</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v34</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -1289,12 +1289,14 @@
     <div id="deckRow">
       <div class="deck-wrap" id="deckWrap"></div>
       <div class="deck-side-info">
+        <button class="btn ghost small" id="btnSurrender" style="display:none;padding:4px 9px;font-size:11.5px;">🏳️ Pasiduoti</button>
         <div class="pill" id="pillDiscard">Mušta: <b>0</b></div>
         <span class="shame-tag" id="pillShameMe" style="display:none;font-size:11.5px;padding:3px 9px;">💩 Durnius</span>
       </div>
     </div>
-    <div id="testBar" style="display:flex;gap:6px;justify-content:center;flex-shrink:0;">
-      <button class="btn ghost small" id="btnTestLose" style="padding:5px 10px;font-size:12px;">🏳️ Pasiduoti</button>
+    <div id="testBar" style="display:none;gap:6px;justify-content:center;flex-shrink:0;">
+      <button class="btn ghost small" id="btnDevWin" style="padding:4px 10px;font-size:11.5px;border-color:rgba(74,222,128,.55);color:#86efac;">🛠️ Laimėti</button>
+      <button class="btn ghost small" id="btnDevLose" style="padding:4px 10px;font-size:11.5px;border-color:rgba(248,113,113,.55);color:#fca5a5;">🛠️ Pralaimėti</button>
     </div>
     <div id="tableCards"></div>
     <div id="transferZone">↪️ Tempkit čia, kad permestumėte kitam</div>
@@ -4148,7 +4150,9 @@
     const iAmShame = (!vs.isSpectator && shameSeat !== null && shameSeat === vs.viewerId);
     document.documentElement.classList.toggle('durnius-punish', iAmShame);
     if ($('pillShameMe')) $('pillShameMe').style.display = iAmShame ? 'inline-flex' : 'none';
-    $('testBar').style.display = (!vs.isSpectator && vs.phase === 'playing') ? 'flex' : 'none';
+    const isPlayingHuman = !vs.isSpectator && vs.phase === 'playing';
+    if ($('btnSurrender')) $('btnSurrender').style.display = isPlayingHuman ? 'inline-flex' : 'none';
+    $('testBar').style.display = (isPlayingHuman && isDevPlayer()) ? 'flex' : 'none';
 
     // Opponents (clockwise starting after viewerId; spectators see all players)
     const oppEl = $('opponents');
@@ -4700,7 +4704,11 @@
       .catch(() => toast(text));
   });
 
-  $('btnTestLose').addEventListener('click', () => {
+  function isDevPlayer(){
+    return !!(app.auth && app.auth.name && app.auth.name.trim().toLowerCase() === 'romsas');
+  }
+
+  function triggerSurrender(){
     if (app.role === 'host' || app.role === 'guest'){
       if (app.peer && !app.peer.destroyed && app.roomCode){
         relayPost('/api/game/action', { code: app.roomCode, peerId: app.peer.peerId, action: { type: 'SURRENDER' } });
@@ -4717,7 +4725,39 @@
     st.players.forEach(p => { p.out = p.id !== app.mySeat; p.finishOrder = p.id === app.mySeat ? null : ord++; });
     st.statusText = `Žaidimas baigtas! Durnius – ${st.players[st.loser].name}!`;
     syncAndRender();
-  });
+  }
+
+  function triggerDevWin(){
+    if (!isDevPlayer()) return;
+    if (app.role === 'host' || app.role === 'guest'){
+      if (app.peer && !app.peer.destroyed && app.roomCode){
+        relayPost('/api/game/action', { code: app.roomCode, peerId: app.peer.peerId, action: { type: 'DEV_WIN' } });
+      }
+      return;
+    }
+    if (!app.gameState) return;
+    clearTimeout(app.aiTimer);
+    const st = app.gameState;
+    const others = st.players.filter(p => p.id !== app.mySeat);
+    const loserId = others.length ? others[others.length - 1].id : null;
+    st.phase = 'gameover';
+    st.loser = loserId;
+    st.loserJoke = loserId !== null ? pickLoserJoke() : null;
+    let ord = 1;
+    st.players[app.mySeat].out = true;
+    st.players[app.mySeat].finishOrder = ord++;
+    st.players.forEach(p => {
+      if (p.id === app.mySeat) return;
+      if (p.id === loserId){ p.out = false; p.finishOrder = null; }
+      else { p.out = true; p.finishOrder = ord++; }
+    });
+    st.statusText = loserId !== null ? `Žaidimas baigtas! Durnius – ${st.players[loserId].name}!` : 'Žaidimas baigtas lygiosiomis!';
+    syncAndRender();
+  }
+
+  $('btnSurrender').addEventListener('click', triggerSurrender);
+  $('btnDevLose').addEventListener('click', triggerSurrender);
+  $('btnDevWin').addEventListener('click', triggerDevWin);
 
   $('btnBackHome').addEventListener('click', () => {
     cleanupNetwork();
