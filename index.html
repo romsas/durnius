@@ -225,15 +225,15 @@
   .mini-card:first-child{margin-left:0;}
   .mini-card.shame{
     background:#1c170b var(--durnius-back-img, url('./themes/durnius/durnius-01.jpg')) center top/cover no-repeat!important;
-    border:1.5px solid #d9f99d!important;
-    box-shadow:0 0 6px rgba(163,230,53,.55), 0 2px 4px rgba(0,0,0,.6);
+    border:1.5px solid #d4af37!important;
+    box-shadow:0 2px 6px rgba(0,0,0,.65);
     position:relative;
     overflow:hidden;
   }
   .opp.shame-loser{
-    border:2px solid #a3e635!important;
-    background:linear-gradient(160deg, rgba(77,124,15,.72), rgba(41,37,10,.88))!important;
-    box-shadow:0 0 18px rgba(163,230,53,.55), inset 0 0 12px rgba(132,204,22,.28)!important;
+    border:2px solid #f87171!important;
+    background:linear-gradient(160deg, rgba(96,20,24,.78), rgba(32,10,12,.90))!important;
+    box-shadow:0 0 18px rgba(248,113,113,.45), inset 0 0 10px rgba(248,113,113,.2)!important;
   }
   .opp.card-played{
     animation:oppPlayFlash .85s cubic-bezier(.22,1,.36,1);
@@ -265,10 +265,10 @@
   }
   .shame-tag{
     display:inline-flex;align-items:center;gap:3px;
-    background:linear-gradient(180deg,#84cc16,#4d7c0f);border:1.5px solid #d9f99d;color:#142103;
+    background:linear-gradient(180deg,#b91c1c,#7f1d1d);border:1.5px solid #fca5a5;color:#fff;
     border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;
     letter-spacing:.2px;vertical-align:middle;margin-left:4px;
-    box-shadow:0 1px 6px rgba(163,230,53,.45);
+    box-shadow:0 1px 6px rgba(248,113,113,.4);
   }
   .opp-badge{
     position:absolute;right:0;bottom:-2px;z-index:10;
@@ -433,21 +433,21 @@
   }
   .card.back.shame{
     background:#1c170b var(--durnius-back-img, url('./themes/durnius/durnius-01.jpg')) center top/cover no-repeat!important;
-    border:2.5px solid #bef264!important;
-    box-shadow:inset 0 0 10px rgba(20,24,6,.65), 0 3px 10px rgba(132,204,22,.45);
+    border:2px solid var(--gold)!important;
+    box-shadow:inset 0 0 10px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.55);
     overflow:hidden;
   }
   .card.back.shame .shame-back-wrap{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
     padding:4px 2px;pointer-events:none;
-    background:linear-gradient(180deg, transparent 58%, rgba(12,16,4,.72) 100%);
+    background:linear-gradient(180deg, transparent 58%, rgba(16,8,6,.72) 100%);
   }
   .card.back.shame .shame-back-icons{
     font-size:calc(var(--card-w)*0.29);line-height:1;letter-spacing:1px;
     filter:drop-shadow(0 1px 3px rgba(0,0,0,.85));
   }
   .card.back.shame .shame-back-lbl{
-    background:#1a2406;color:#d9f99d;border:1.5px solid #bef264;
+    background:rgba(24,10,8,.88);color:#fde047;border:1.5px solid #d4af37;
     border-radius:5px;padding:1px 5px;font-size:calc(var(--card-w)*0.17);
     font-weight:900;letter-spacing:.6px;box-shadow:0 2px 5px rgba(0,0,0,.7);
   }
@@ -455,8 +455,8 @@
     background:
       linear-gradient(180deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.04) 32%, rgba(255,255,255,.04) 68%, rgba(255,255,255,.34) 100%),
       var(--durnius-face-img, url('./themes/durnius/durnius-03.jpg')) center top/cover no-repeat #f5ecd8;
-    border:2.5px solid #bef264;
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.22), 0 3px 10px rgba(132,204,22,.42);
+    border:2px solid #d4af37;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.22), 0 3px 10px rgba(0,0,0,.45);
     overflow:hidden;
   }
   .card.shame-face .corner{
@@ -1086,12 +1086,12 @@
   }
   html.durnius-punish .card.back{
     background:#1c170b var(--durnius-back-img, url('./themes/durnius/durnius-01.jpg')) center top/cover no-repeat!important;
-    border:2px solid #bef264!important;
-    box-shadow:0 3px 10px rgba(0,0,0,.65), 0 0 10px rgba(163,230,53,.38)!important;
+    border:2px solid var(--gold)!important;
+    box-shadow:0 3px 10px rgba(0,0,0,.65)!important;
   }
   html.durnius-punish .mini-card{
     background:#1c170b var(--durnius-back-img, url('./themes/durnius/durnius-01.jpg')) center top/cover no-repeat!important;
-    border:1.5px solid #bef264!important;
+    border:1.5px solid var(--gold)!important;
   }
 </style>
 </head>
@@ -1100,7 +1100,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v38</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v39</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -1956,13 +1956,13 @@
           if (state.takingInProgress){
             const nextT = this._advanceThrower(state, playerId);
             if (nextT === null){
-              state.statusText = `${p.name} pametė kortą! (${state.players[state.defender].name} ima)`;
+              state.statusText = `${p.name} permetė kortą! (${state.players[state.defender].name} ima)`;
               if (action._instant) this._finalizeTake(state);
               else state.pendingResolution = 'take';
             } else {
               state.statusText = nextT === playerId
-                ? `${p.name} pametė kortą! Gali pamesti dar arba spausti „Baigiau“.`
-                : `${p.name} pametė kortą! Dabar dameta ${state.players[nextT].name}.`;
+                ? `${p.name} permetė kortą! Gali permesti dar arba spausti „Baigiau“.`
+                : `${p.name} permetė kortą! Dabar dameta ${state.players[nextT].name}.`;
               this._markImmediateOuts(state);
               this._checkGameOver(state);
             }
@@ -4332,7 +4332,8 @@
     const iAmShame = (!vs.isSpectator && shameSeat !== null && shameSeat === vs.viewerId);
     document.documentElement.classList.toggle('durnius-punish', iAmShame);
     if ($('pillShameMe')) $('pillShameMe').style.display = iAmShame ? 'inline-flex' : 'none';
-    const isPlayingHuman = !vs.isSpectator && vs.phase === 'playing';
+    const meSeat = (!vs.isSpectator && vs.viewerId >= 0) ? vs.players[vs.viewerId] : null;
+    const isPlayingHuman = !vs.isSpectator && vs.phase === 'playing' && !(meSeat && meSeat.out);
     if ($('btnSurrender')) $('btnSurrender').style.display = isPlayingHuman ? 'inline-flex' : 'none';
     $('testBar').style.display = (isPlayingHuman && isDevPlayer()) ? 'flex' : 'none';
 
@@ -4426,10 +4427,9 @@
 
     if (vs.table.length === 0){
       const me = vs.players[vs.viewerId];
-      const hint = vs.attacker === vs.viewerId && !me.out
-        ? 'Tavo puolimas! Nuvilk kortą ant stalo.'
-        : 'Stalas tuščias…';
-      tableEl.innerHTML = `<div class="table-empty">${hint}</div>`;
+      if (me && vs.attacker === vs.viewerId && !me.out){
+        tableEl.innerHTML = `<div class="table-empty">Tavo puolimas! Nuvilk kortą ant stalo.</div>`;
+      }
     } else {
       vs.table.forEach((pair, idx) => {
         const pEl = document.createElement('div');
@@ -4628,7 +4628,7 @@
       const btnBito = document.createElement('button');
       btnBito.className = 'btn small';
       btnBito.textContent = vs.takingInProgress
-        ? '✅ Baigiau pamesti'
+        ? '✅ Baigiau permesti'
         : (activeNonDef > 1 ? '✋ Nebedametu' : '✅ Mušta');
       btnBito.addEventListener('click', () => sendPlayerAction({ type:'BITO' }));
       actEl.appendChild(btnBito);
@@ -4636,13 +4636,13 @@
 
     updateTimerPill();
 
-    // Game Over at the table: keep cards & Durnius highlighted, then show START button for everyone
+    // Game Over at the table: keep cards & Durnius highlighted, no popup banner, then show START button
     if (vs.phase === 'gameover'){
       if (!app.gameOverShown){
         app.gameOverShown = true;
         app.gameOverModalOpen = false;
         app.pendingGameOverVs = vs;
-        showDurniusBanner(vs);
+        hideDurniusBanner();
         if (vs.loser === null || vs.loser !== vs.viewerId){
           SFX.play('win');
           spawnConfetti();
