@@ -421,30 +421,23 @@
   }
   .card.shame-face{
     background:
-      radial-gradient(circle at 88% 12%, rgba(54,83,20,.88) 0%, rgba(77,124,15,.55) 22%, transparent 42%),
-      radial-gradient(circle at 12% 88%, rgba(113,63,18,.82) 0%, rgba(101,163,13,.48) 24%, transparent 46%),
-      radial-gradient(circle at 52% 28%, rgba(163,230,53,.58) 0%, transparent 38%),
-      radial-gradient(circle at 78% 68%, rgba(63,98,18,.72) 0%, transparent 34%),
-      radial-gradient(circle at 22% 45%, rgba(133,77,14,.55) 0%, transparent 30%),
-      linear-gradient(155deg,#d9f961 0%,#a7dc30 48%,#74a818 100%);
-    border:2.5px solid #4d7c0f;
-    box-shadow:inset 0 0 14px rgba(42,58,8,.78), 0 3px 10px rgba(132,204,22,.4);
+      linear-gradient(180deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.04) 32%, rgba(255,255,255,.04) 68%, rgba(255,255,255,.34) 100%),
+      var(--durnius-face-img, url('./themes/durnius/durnius-03.jpg')) center top/cover no-repeat #f5ecd8;
+    border:2.5px solid #bef264;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.22), 0 3px 10px rgba(132,204,22,.42);
     overflow:hidden;
   }
-  .card.shame-face .shame-wm{
-    position:absolute;inset:0;pointer-events:none;z-index:0;
+  .card.shame-face .corner{
+    z-index:2;
+    background:rgba(255,255,255,.84);
+    border-radius:6px;
+    padding:1px 3px;
+    box-shadow:0 1px 4px rgba(0,0,0,.38);
   }
-  .card.shame-face .shame-ico{
-    position:absolute;line-height:1;opacity:.92;
-    font-size:calc(var(--card-w)*0.30);
-    filter:drop-shadow(0 1px 3px rgba(0,0,0,.55));
-  }
-  .card.shame-face .shame-ico.i1{top:5%;right:5%;transform:rotate(12deg);}
-  .card.shame-face .shame-ico.i2{top:28%;left:10%;transform:rotate(-14deg);font-size:calc(var(--card-w)*0.27);}
-  .card.shame-face .shame-ico.i3{bottom:6%;left:6%;transform:rotate(-10deg);}
-  .card.shame-face .corner, .card.shame-face .pip{
+  .card.shame-face .pip{
     z-index:1;
-    text-shadow:0 0 6px rgba(255,255,255,.95), 0 0 2px rgba(255,255,255,.95), 0 1px 2px rgba(0,0,0,.45);
+    opacity:.32;
+    text-shadow:0 0 8px rgba(255,255,255,.95), 0 1px 3px rgba(0,0,0,.55);
   }
   .card.trump{border:2px solid var(--gold);box-shadow:0 2px 7px rgba(212,175,55,.45);}
   .card.playable{cursor:grab;transform:translateY(-6px);touch-action:none;}
@@ -1075,7 +1068,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v35</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v36</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -2492,11 +2485,7 @@
     const sCls = isShame ? ' shame-face' : '';
     el.className = `card ${col}${tCls}${sCls} ${extraClasses}`.trim();
     el.dataset.card = cardId;
-    const wm = isShame
-      ? `<div class="shame-wm"><span class="shame-ico i1">💩</span><span class="shame-ico i2">🤮</span><span class="shame-ico i3">🪳</span></div>`
-      : '';
     el.innerHTML =
-      wm +
       `<div class="corner tl"><b>${rank}</b><i>${sym}</i></div>` +
       `<div class="pip">${sym}</div>` +
       `<div class="corner br"><b>${rank}</b><i>${sym}</i></div>`;
@@ -3803,7 +3792,7 @@
             scaleEnd: 0.58,
             rotEnd: -12 + (i % 3) * 12,
             fadeOut: true,
-            isShame: !!(app.toxicMode && vs.prevLoserSeat === pl.id)
+            isShame: !!(vs.prevLoserSeat !== null && vs.prevLoserSeat !== undefined && vs.prevLoserSeat === pl.id)
           });
         }, d);
       }
@@ -4158,7 +4147,7 @@
       turnGlow.classList.toggle('turn-def', isDefTurn);
       turnGlow.classList.toggle('turn-atk', isAtkTurn);
     }
-    const shameSeat = app.toxicMode ? vs.prevLoserSeat : null;
+    const shameSeat = (vs.prevLoserSeat !== null && vs.prevLoserSeat !== undefined) ? vs.prevLoserSeat : null;
     const iAmShame = (!vs.isSpectator && shameSeat !== null && shameSeat === vs.viewerId);
     document.documentElement.classList.toggle('durnius-punish', iAmShame);
     if ($('pillShameMe')) $('pillShameMe').style.display = iAmShame ? 'inline-flex' : 'none';
@@ -4895,8 +4884,11 @@
     const bgIdx = Math.floor(Math.random() * DURNIUS_PHOTOS.length);
     let backIdx = Math.floor(Math.random() * DURNIUS_PHOTOS.length);
     if (backIdx === bgIdx) backIdx = (backIdx + 1) % DURNIUS_PHOTOS.length;
+    let faceIdx = Math.floor(Math.random() * DURNIUS_PHOTOS.length);
+    while (faceIdx === bgIdx || faceIdx === backIdx) faceIdx = (faceIdx + 1) % DURNIUS_PHOTOS.length;
     document.documentElement.style.setProperty('--durnius-bg-img', `url('${DURNIUS_PHOTOS[bgIdx]}')`);
     document.documentElement.style.setProperty('--durnius-back-img', `url('${DURNIUS_PHOTOS[backIdx]}')`);
+    document.documentElement.style.setProperty('--durnius-face-img', `url('${DURNIUS_PHOTOS[faceIdx]}')`);
   }
   rotateDurniusPhotos();
 
