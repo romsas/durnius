@@ -322,6 +322,38 @@
     font-size:13px;color:rgba(207,227,214,.45);border:1.5px dashed rgba(212,175,55,.22);
     border-radius:14px;padding:18px 26px;text-align:center;
   }
+  .table-lobby-box{
+    width:min(92vw, 370px);
+    background:rgba(10,22,16,.86);
+    border:1.5px solid rgba(255,215,105,.52);
+    border-radius:20px;
+    padding:16px 16px 14px;
+    box-shadow:0 18px 46px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(10px);
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    text-align:center;
+  }
+  .tl-meta{font-size:12px;color:#cfe3d6;font-weight:700;opacity:.92;}
+  .tl-ready{font-size:13.5px;font-weight:800;color:#fde047;}
+  .tl-start-btn{
+    width:100%; padding:14px 20px; font-size:18px; font-weight:900; letter-spacing:.6px;
+    border-radius:14px; border:none; cursor:pointer;
+    background:linear-gradient(180deg,#ffe07d,#d4a024); color:#1f1503;
+    box-shadow:0 6px 22px rgba(255,215,105,.45);
+    transition:transform .12s, filter .12s;
+  }
+  .tl-start-btn:active{transform:scale(.97);}
+  .tl-start-btn.ready{
+    background:linear-gradient(180deg,#22c55e,#15803d); color:#fff;
+    box-shadow:0 6px 20px rgba(34,197,94,.42);
+  }
+  .tl-start-btn:disabled{opacity:.48;cursor:not-allowed;box-shadow:none;}
+  .tl-host-tools{
+    width:100%;display:flex;flex-direction:column;gap:7px;
+    padding-top:8px;border-top:1px solid rgba(255,255,255,.12);
+  }
+  .tl-host-tools .seg{width:100%;}
+  .tl-host-tools .seg button{padding:5px 4px;font-size:11px;}
   .pair{
     position:relative;width:calc(var(--card-w) + 14px);height:calc(var(--card-h) + 18px);
     transition:transform .16s ease;
@@ -1068,7 +1100,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v36</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v37</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -1183,10 +1215,10 @@
 
     <div class="label">Kambario nustatymai</div>
     <div class="seg" id="hostPlayers">
-      <button data-v="2" class="on">2 ž.</button>
+      <button data-v="2">2 ž.</button>
       <button data-v="3">3 ž.</button>
       <button data-v="4">4 ž.</button>
-      <button data-v="5">5 ž.</button>
+      <button data-v="5" class="on">5 ž.</button>
     </div>
     <div class="seg" id="hostMode">
       <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
@@ -3138,6 +3170,189 @@
     })();
   }
 
+  let tableLobbySettingsOpen = false;
+  let lastLobbyMsg = null;
+
+  function renderTableLobby(msg){
+    if (!msg) return;
+    lastLobbyMsg = msg;
+    const myCid = getClientId();
+    const amHost = msg.hostClientId === myCid;
+    app.role = amHost ? 'host' : 'guest';
+    app.lobbyPlayers = (msg.players || []).map(p => ({ name: p.name, isHost: !!p.isHost, clientId: p.clientId, ready: !!p.ready }));
+
+    // Sync hidden host controls too so helper functions stay consistent
+    $('hostPlayers').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === msg.maxPlayers));
+    $('hostMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === msg.mode));
+    $('hostDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === msg.deckSize));
+    $('hostBots').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'yes') === !!msg.fillBots));
+    $('hostShuffle').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'yes') === !!msg.shuffleSeats));
+    $('hostTimer').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === (msg.turnTimerSec || 0)));
+
+    if (!screens.game.classList.contains('active')) showScreen('game');
+    $('pillRoom').style.display = 'none';
+    $('pillDiscard').innerHTML = `Laukiamasis`;
+    if ($('btnSurrender')) $('btnSurrender').style.display = 'none';
+    if ($('pillShameMe')) $('pillShameMe').style.display = 'none';
+    $('testBar').style.display = 'none';
+    $('transferZone').classList.remove('show');
+    $('deckWrap').innerHTML = '';
+    $('statusLine').textContent = '';
+    $('actions').innerHTML = '';
+    const tg = $('turnGlow');
+    if (tg) tg.classList.remove('turn-def', 'turn-atk');
+
+    // Render all other players seated around top of the table
+    const oppEl = $('opponents');
+    oppEl.innerHTML = '';
+    const others = (msg.players || []).filter(p => p.clientId !== myCid);
+    const botSlots = msg.fillBots ? Math.max(0, (msg.maxPlayers || 2) - (msg.players || []).length) : 0;
+    oppEl.classList.toggle('four-opps', (others.length + botSlots) >= 4);
+    others.forEach(pl => {
+      const div = document.createElement('div');
+      div.className = 'opp' + (pl.ready ? ' attacker' : '');
+      div.innerHTML =
+        `<div class="opp-head">` +
+          `<div class="avatar">${pl.isHost ? '👑' : '👤'}</div>` +
+          `<div class="opp-meta">` +
+            `<div class="oname">${escapeHtml(pl.name)}</div>` +
+            `<div class="orole" style="color:${pl.ready ? '#86efac' : '#fde047'};">${pl.ready ? '✅ Pasiruošęs' : '⏳ Laukia'}</div>` +
+          `</div>` +
+        `</div>`;
+      oppEl.appendChild(div);
+    });
+    for (let b = 0; b < botSlots; b++){
+      const div = document.createElement('div');
+      div.className = 'opp';
+      div.style.opacity = '.78';
+      div.innerHTML =
+        `<div class="opp-head">` +
+          `<div class="avatar">🤖</div>` +
+          `<div class="opp-meta">` +
+            `<div class="oname">AI Botas</div>` +
+            `<div class="orole" style="color:#86efac;">✅ Paruoštas</div>` +
+          `</div>` +
+        `</div>`;
+      oppEl.appendChild(div);
+    }
+
+    // Center of table: START button for everyone + compact host settings
+    const players = msg.players || [];
+    const readyCount = players.filter(p => p.ready).length;
+    const mePl = players.find(p => p.clientId === myCid);
+    const iAmReady = !!(mePl && mePl.ready);
+    const canPressStart = !!msg.fillBots || players.length >= 2;
+    const modeTxt = msg.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis';
+
+    const box = document.createElement('div');
+    box.className = 'table-lobby-box';
+
+    const meta = document.createElement('div');
+    meta.className = 'tl-meta';
+    meta.textContent = `${players.length}/${msg.maxPlayers} ž. • ${modeTxt} • ${msg.deckSize || 36} k.${msg.fillBots ? ' • Su AI' : ''}${msg.shuffleSeats ? ' • 🔀' : ''}`;
+    box.appendChild(meta);
+
+    const rdy = document.createElement('div');
+    rdy.className = 'tl-ready';
+    rdy.textContent = !canPressStart
+      ? '⏳ Laukiama bent 1 draugo prie stalo…'
+      : `Pasiruošę žaisti: ${readyCount} / ${players.length}`;
+    box.appendChild(rdy);
+
+    const btnStart = document.createElement('button');
+    btnStart.className = 'tl-start-btn' + (iAmReady ? ' ready' : '');
+    btnStart.disabled = !canPressStart;
+    btnStart.textContent = iAmReady
+      ? `✅ PASIRUOŠĘS (${readyCount}/${players.length})`
+      : '▶ START';
+    btnStart.addEventListener('click', () => {
+      if (!app.peer || app.peer.destroyed || !app.roomCode) return;
+      relayPost('/api/game/action', { code: app.roomCode, peerId: app.peer.peerId, action: { type: 'LOBBY_READY' } });
+    });
+    box.appendChild(btnStart);
+
+    const utilRow = document.createElement('div');
+    utilRow.className = 'row';
+    utilRow.style.width = '100%';
+    utilRow.style.justifyContent = 'center';
+    utilRow.style.gap = '6px';
+
+    if (amHost){
+      const btnShuf = document.createElement('button');
+      btnShuf.className = 'btn ghost small';
+      btnShuf.style.padding = '5px 10px';
+      btnShuf.style.fontSize = '11.5px';
+      btnShuf.textContent = '🔀 Išmaišyti';
+      btnShuf.disabled = players.length < 2;
+      btnShuf.addEventListener('click', async () => {
+        if (!app.peer || app.peer.destroyed || !app.roomCode) return;
+        const res = await relayPost('/api/game/shuffle', { code: app.roomCode, peerId: app.peer.peerId });
+        if (!res.ok && res.data && res.data.error) toast(res.data.error);
+      });
+      utilRow.appendChild(btnShuf);
+
+      const btnGear = document.createElement('button');
+      btnGear.className = 'btn ghost small';
+      btnGear.style.padding = '5px 10px';
+      btnGear.style.fontSize = '11.5px';
+      btnGear.textContent = tableLobbySettingsOpen ? '▲ Slėpti nustatymus' : '⚙️ Nustatymai';
+      btnGear.addEventListener('click', () => {
+        tableLobbySettingsOpen = !tableLobbySettingsOpen;
+        renderTableLobby(lastLobbyMsg);
+      });
+      utilRow.appendChild(btnGear);
+    }
+
+    const btnCopy = document.createElement('button');
+    btnCopy.className = 'btn ghost small';
+    btnCopy.style.padding = '5px 10px';
+    btnCopy.style.fontSize = '11.5px';
+    btnCopy.textContent = `📋 ${msg.code || app.roomCode || ''}`;
+    btnCopy.addEventListener('click', () => {
+      const c = msg.code || app.roomCode || '';
+      if (!c) return;
+      navigator.clipboard?.writeText(c).then(() => toast('Kodas nukopijuotas: ' + c)).catch(() => toast('Kodas: ' + c));
+    });
+    utilRow.appendChild(btnCopy);
+    box.appendChild(utilRow);
+
+    if (amHost && tableLobbySettingsOpen){
+      const tools = document.createElement('div');
+      tools.className = 'tl-host-tools';
+      const sendSet = patch => {
+        if (!app.peer || app.peer.destroyed || !app.roomCode) return;
+        relayPost('/api/game/settings', Object.assign({ code: app.roomCode, peerId: app.peer.peerId }, patch));
+      };
+      const mkSeg = (opts, curVal, onPick) => {
+        const s = document.createElement('div');
+        s.className = 'seg';
+        opts.forEach(([v, lbl]) => {
+          const b = document.createElement('button');
+          b.textContent = lbl;
+          if (v === curVal) b.className = 'on';
+          b.addEventListener('click', () => onPick(v));
+          s.appendChild(b);
+        });
+        return s;
+      };
+      tools.appendChild(mkSeg([[2,'2 ž.'],[3,'3 ž.'],[4,'4 ž.'],[5,'5 ž.']], msg.maxPlayers, v => sendSet({ maxPlayers: v })));
+      tools.appendChild(mkSeg([['transfer','Pervedamas'],['classic','Klasikinis']], msg.mode, v => sendSet({ mode: v })));
+      tools.appendChild(mkSeg([[24,'24 k.'],[36,'36 k.'],[52,'52 k.']], msg.deckSize || 36, v => sendSet({ deckSize: v })));
+      tools.appendChild(mkSeg([[false,'👥 Be botų'],[true,'🤖 Su AI']], !!msg.fillBots, v => sendSet({ fillBots: v })));
+      tools.appendChild(mkSeg([[false,'Eilė: Įprasta'],[true,'🔀 Kas raundą']], !!msg.shuffleSeats, v => sendSet({ shuffleSeats: v })));
+      tools.appendChild(mkSeg([[0,'Be laikm.'],[20,'⏱️ 20s'],[30,'⏱️ 30s']], msg.turnTimerSec || 0, v => sendSet({ turnTimerSec: v })));
+      box.appendChild(tools);
+    }
+
+    const tableEl = $('tableCards');
+    tableEl.innerHTML = '';
+    tableEl.appendChild(box);
+
+    // Bottom hand area shows your own seat status
+    const myName = (mePl && mePl.name) || (app.auth && app.auth.name) || 'Tu';
+    $('hand').innerHTML = `<div class="pill" style="padding:9px 16px;font-size:13px;border-color:${iAmReady ? '#4ade80' : '#ffd769'};color:${iAmReady ? '#86efac' : '#fef08a'};">${amHost ? '👑' : '👤'} ${escapeHtml(myName)} • ${iAmReady ? '✅ Pasiruošęs!' : 'Paspausk START viduryje'}</div>`;
+  }
+
   function handleServerGameMessage(msg){
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'ERROR'){
@@ -3155,41 +3370,16 @@
       return;
     }
     if (msg.type === 'LOBBY'){
-      const amHost = msg.hostClientId === getClientId();
-      app.role = amHost ? 'host' : 'guest';
-      app.lobbyPlayers = (msg.players || []).map(p => ({ name: p.name, isHost: !!p.isHost, clientId: p.clientId }));
       if (msg.returnToLobby){
         resetGameOverUI();
         app.viewState = null;
-        showScreen(amHost ? 'host' : 'guest');
-        toast(amHost ? '🚪 Grįžta į kambarį!' : '🚪 Kūrėjas grąžino į kambarį – galima priimti naujų žaidėjų!');
+        toast('🚪 Grįžta prie stalo – visi paspauskit START!');
       }
-      if (amHost){
-        $('hostCode').textContent = msg.code || app.roomCode || '';
-        $('hostPlayers').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === msg.maxPlayers));
-        $('hostMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === msg.mode));
-        $('hostDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === msg.deckSize));
-        $('hostBots').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'yes') === !!msg.fillBots));
-        $('hostShuffle').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'yes') === !!msg.shuffleSeats));
-        $('hostTimer').querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v, 10) === (msg.turnTimerSec || 0)));
-        if (screens.guest.classList.contains('active')) showScreen('host');
-        renderHostLobby();
-      } else {
-        $('guestCodeLbl').textContent = msg.code || app.roomCode || '';
-        $('guestSettingsPill').textContent =
-          `${msg.mode === 'transfer' ? 'Pervedamas' : 'Klasikinis'} • ${msg.maxPlayers} ž. • ${msg.deckSize || 36} k. • ${msg.fillBots ? 'Su AI botais' : 'Be botų'}${msg.shuffleSeats ? ' • 🔀 Maišoma' : ''}`;
-        const list = $('guestSeats');
-        list.innerHTML = '';
-        (msg.players || []).forEach(p => {
-          const div = document.createElement('div');
-          div.className = 'seat';
-          div.innerHTML = `<span>${p.isHost ? '👑 ' : '👤 '}${escapeHtml(p.name)}</span><span class="tag live">${p.isHost ? 'Kūrėjas' : 'Žaidėjas'}</span>`;
-          list.appendChild(div);
-        });
-      }
+      renderTableLobby(msg);
       return;
     }
     if (msg.type === 'STATE'){
+      tableLobbySettingsOpen = false;
       const st = msg.state;
       if (st.hostClientId){
         app.role = (st.hostClientId === getClientId()) ? 'host' : 'guest';
@@ -3213,20 +3403,19 @@
     app.mySeat = 0;
     app.sessionScores = {};
     app.lobbyPlayers = [{ name: myName, isHost: true, clientId: getClientId() }];
-
-    $('hostCode').textContent = '…';
-    $('hostNetDot').className = 'dot warn';
-    $('hostNetTxt').textContent = 'Kuriama…';
-    $('hostHint').textContent = 'Kuriamas kambarys serveryje…';
-    $('hostHint').className = 'hint';
-    showScreen('host');
-    renderHostLobby();
+    tableLobbySettingsOpen = false;
+    showScreen('game');
+    $('tableCards').innerHTML = '<div class="table-lobby-box"><div class="tl-ready">⏳ Kuriamas kambarys…</div></div>';
+    $('opponents').innerHTML = '';
+    $('hand').innerHTML = '';
+    $('deckWrap').innerHTML = '';
+    $('actions').innerHTML = '';
 
     (async () => {
       const res = await relayPost('/api/game/create', {
         name: myName,
         clientId: getClientId(),
-        maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 2,
+        maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 4,
         mode: getSegVal('hostMode') || 'transfer',
         deckSize: parseInt(getSegVal('hostDeck'), 10) || 36,
         fillBots: getSegVal('hostBots') === 'yes',
@@ -3235,10 +3424,9 @@
       });
       if (app.role !== 'host') return;
       if (!res.ok || !res.data || !res.data.ok){
-        $('hostNetDot').className = 'dot err';
-        $('hostNetTxt').textContent = 'Klaida';
-        $('hostHint').textContent = (res.data && res.data.error) || 'Nepavyko pasiekti serverio. Patikrink internetą.';
-        $('hostHint').className = 'hint err';
+        toast((res.data && res.data.error) || 'Nepavyko pasiekti serverio. Patikrink internetą.');
+        cleanupNetwork();
+        showScreen('home');
         return;
       }
       const code = res.data.code;
@@ -3269,11 +3457,6 @@
         }
       };
       app.peer = relay;
-      $('hostCode').textContent = code;
-      $('hostNetDot').className = 'dot on';
-      $('hostNetTxt').textContent = 'Online';
-      $('hostHint').textContent = 'Kambarys paruoštas serveryje! Net nuleidus telefoną žaidimas nepakibs.';
-      $('hostHint').className = 'hint ok';
       startServerGamePoll(relay);
     })();
   }
@@ -3517,9 +3700,7 @@
       $('guestNetTxt').textContent = 'Prisijungta';
       if (joinedAs === 'takeover') toast('🎮 Perėmei AI boto vietą!');
       else if (joinedAs === 'spectator') toast('👀 Stebi žaidimą – kitame raunde prisijungsi automatiškai!');
-      if (res.data.status === 'lobby' && app.screen !== 'game'){
-        showScreen(joinedAs === 'host' ? 'host' : 'guest');
-      }
+      if (!screens.game.classList.contains('active')) showScreen('game');
       startServerGamePoll(relay);
     })();
   }
