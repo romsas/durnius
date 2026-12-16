@@ -194,6 +194,8 @@
   #opponents.four-opps .mini-card{width:15px;height:22px;margin-left:-9px;}
   #opponents.four-opps .mini-card:first-child{margin-left:0;}
   #opponents.four-opps .opp-badge{min-width:19px;height:19px;font-size:10.5px;padding:0 4px;}
+  #opponents.five-opps{flex-wrap:wrap;justify-content:center;gap:4px;}
+  #opponents.five-opps .opp{flex:0 1 calc(33.33% - 4px);min-width:0;}
   .opp-head{display:flex;align-items:center;gap:7px;width:100%;justify-content:center;}
   .opp .avatar{
     width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#155c42,#0a3325);
@@ -231,9 +233,7 @@
     overflow:hidden;
   }
   .opp.shame-loser{
-    border:2px solid #f87171!important;
-    background:linear-gradient(160deg, rgba(96,20,24,.78), rgba(32,10,12,.90))!important;
-    box-shadow:0 0 18px rgba(248,113,113,.45), inset 0 0 10px rgba(248,113,113,.2)!important;
+    /* No colored box highlight on Durnius seat per user preference */
   }
   .opp.card-played{
     animation:oppPlayFlash .85s cubic-bezier(.22,1,.36,1);
@@ -1100,7 +1100,7 @@
 <!-- ============ HOME ============ -->
 <section id="scr-home" class="screen active center-col">
   <h1 class="logo">DUR<span class="suit">NIUS</span></h1>
-  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v39</div>
+  <div class="subtitle">Lietuviškas kortų žaidimas • 36 kortos • v40</div>
 
   <div class="panel">
     <div class="row" style="justify-content:space-between;">
@@ -1136,7 +1136,7 @@
 
     <div id="panelOnline" style="display:none;flex-direction:column;gap:9px;">
       <div class="row" style="justify-content:space-between;">
-        <div class="label">Žaisti internetu (2–5 žaidėjai)</div>
+        <div class="label">Žaisti internetu (2–6 žaidėjai)</div>
         <span class="net-badge" id="netBadge"><span class="dot warn" id="netDot"></span><span id="netTxt">Tikrinama…</span></span>
       </div>
       <div class="row" style="justify-content:space-between;align-items:center;">
@@ -1162,6 +1162,7 @@
         <button data-v="2">2 botai</button>
         <button data-v="3">3 botai</button>
         <button data-v="4">4 botai</button>
+        <button data-v="5">5 botai</button>
       </div>
       <div class="seg" id="soloMode">
         <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
@@ -1218,7 +1219,8 @@
       <button data-v="2">2 ž.</button>
       <button data-v="3">3 ž.</button>
       <button data-v="4">4 ž.</button>
-      <button data-v="5" class="on">5 ž.</button>
+      <button data-v="5">5 ž.</button>
+      <button data-v="6" class="on">6 ž.</button>
     </div>
     <div class="seg" id="hostMode">
       <button data-v="transfer" class="on">Pervedamas (su permetimu)</button>
@@ -1515,7 +1517,7 @@
   const SUIT_SYMBOL = { S:'♠', H:'♥', D:'♦', C:'♣' };
   const SUIT_COLOR = { S:'black', C:'black', H:'red', D:'red' };
   const SUIT_NAME_LT = { S:'Pikai', H:'Širdys', D:'Būgnai', C:'Kryžiai' };
-  const BOT_NAMES = ['Jonas (AI)', 'Rūta (AI)', 'Tomas (AI)', 'Eglė (AI)'];
+  const BOT_NAMES = ['Jonas (AI)', 'Rūta (AI)', 'Tomas (AI)', 'Eglė (AI)', 'Mantas (AI)'];
 
   const DURNIAUS_BAJERIAI = [
     'Rimtai? Su tokiom kortom pralaimėti reikia atskiro talento.',
@@ -1718,9 +1720,9 @@
 
     newGame(opts){
       const mode = opts.mode === 'transfer' ? 'transfer' : 'classic';
-      const numPlayers = Math.max(2, Math.min(5, (opts.numPlayers | 0) || 2));
+      const numPlayers = Math.max(2, Math.min(6, (opts.numPlayers | 0) || 2));
       let deckSize = DECK_RANGES[opts.deckSize] ? opts.deckSize : 36;
-      if (numPlayers >= 5 && deckSize < 36) deckSize = 36;
+      if (numPlayers >= 5) deckSize = 52;
       const deck = shuffle(createDeck(deckSize), opts.rng);
       const players = [];
       for (let i = 0; i < numPlayers; i++){
@@ -3208,6 +3210,7 @@
     const others = (msg.players || []).filter(p => p.clientId !== myCid);
     const botSlots = msg.fillBots ? Math.max(0, (msg.maxPlayers || 2) - (msg.players || []).length) : 0;
     oppEl.classList.toggle('four-opps', (others.length + botSlots) >= 4);
+    oppEl.classList.toggle('five-opps', (others.length + botSlots) >= 5);
     others.forEach(pl => {
       const div = document.createElement('div');
       div.className = 'opp' + (pl.ready ? ' attacker' : '');
@@ -3335,7 +3338,7 @@
         });
         return s;
       };
-      tools.appendChild(mkSeg([[2,'2 ž.'],[3,'3 ž.'],[4,'4 ž.'],[5,'5 ž.']], msg.maxPlayers, v => sendSet({ maxPlayers: v })));
+      tools.appendChild(mkSeg([[2,'2 ž.'],[3,'3 ž.'],[4,'4 ž.'],[5,'5 ž.'],[6,'6 ž.']], msg.maxPlayers, v => sendSet({ maxPlayers: v })));
       tools.appendChild(mkSeg([['transfer','Pervedamas'],['classic','Klasikinis']], msg.mode, v => sendSet({ mode: v })));
       tools.appendChild(mkSeg([[24,'24 k.'],[36,'36 k.'],[52,'52 k.']], msg.deckSize || 36, v => sendSet({ deckSize: v })));
       tools.appendChild(mkSeg([[false,'👥 Be botų'],[true,'🤖 Su AI']], !!msg.fillBots, v => sendSet({ fillBots: v })));
@@ -3415,7 +3418,7 @@
       const res = await relayPost('/api/game/create', {
         name: myName,
         clientId: getClientId(),
-        maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 4,
+        maxPlayers: parseInt(getSegVal('hostPlayers'), 10) || 6,
         mode: getSegVal('hostMode') || 'transfer',
         deckSize: parseInt(getSegVal('hostDeck'), 10) || 36,
         fillBots: getSegVal('hostBots') === 'yes',
@@ -4348,6 +4351,7 @@
       for (let i = 1; i < n; i++) oppSeats.push((vs.viewerId + i) % n);
     }
     oppEl.classList.toggle('four-opps', oppSeats.length >= 4);
+    oppEl.classList.toggle('five-opps', oppSeats.length >= 5);
     const isThrowPhase = vs.table.length > 0 && (vs.takingInProgress || vs.table.every(p => p.defense !== null));
     const readyRematchSet = new Set(vs.rematchReadySeats || []);
     for (const seatIdx of oppSeats){
@@ -4664,18 +4668,27 @@
     }
   }
 
+  let gameOverSettingsOpen = false;
+
   function renderTableGameOverStart(vs){
     const actEl = $('actions');
     if (!actEl || !vs || vs.phase !== 'gameover') return;
     actEl.innerHTML = '';
     const isOnline = app.role === 'host' || app.role === 'guest';
+    const amHost = app.role === 'host';
     const readySet = new Set(vs.rematchReadySeats || []);
     const humans = vs.players.filter(p => !p.isAI);
 
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,360px);';
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;width:100%;';
+
     const btn = document.createElement('button');
     btn.className = 'tl-start-btn';
-    btn.style.width = 'min(82vw, 290px)';
-    btn.style.padding = '12px 20px';
+    btn.style.flex = '1';
+    btn.style.padding = '12px 18px';
     btn.style.fontSize = '17px';
 
     if (vs.isSpectator){
@@ -4684,6 +4697,7 @@
     } else if (!isOnline || humans.length <= 1){
       btn.textContent = '▶ START';
       btn.addEventListener('click', () => {
+        gameOverSettingsOpen = false;
         if (app.role === 'solo'){
           resetGameOverUI();
           startSolo();
@@ -4712,7 +4726,55 @@
         });
       }
     }
-    actEl.appendChild(btn);
+    row.appendChild(btn);
+
+    if (isOnline && amHost){
+      const btnGear = document.createElement('button');
+      btnGear.className = 'btn ghost small';
+      btnGear.style.cssText = 'padding:12px 12px;font-size:15px;flex-shrink:0;';
+      btnGear.title = 'Kambario nustatymai';
+      btnGear.textContent = gameOverSettingsOpen ? '✕' : '⚙️';
+      btnGear.addEventListener('click', () => {
+        gameOverSettingsOpen = !gameOverSettingsOpen;
+        renderTableGameOverStart(app.viewState || vs);
+      });
+      row.appendChild(btnGear);
+    }
+    wrap.appendChild(row);
+
+    if (isOnline && amHost && gameOverSettingsOpen){
+      const s = vs.roomSettings || { maxPlayers: 6, mode: vs.mode, deckSize: vs.deckSize || 36, fillBots: false, shuffleSeats: false, turnTimerSec: 0 };
+      const panel = document.createElement('div');
+      panel.className = 'table-lobby-box';
+      panel.style.cssText = 'width:100%;padding:10px 12px;gap:6px;';
+      const sendSet = patch => {
+        if (!app.peer || app.peer.destroyed || !app.roomCode) return;
+        relayPost('/api/game/settings', Object.assign({ code: app.roomCode, peerId: app.peer.peerId }, patch));
+      };
+      const mkSeg = (opts, curVal, onPick) => {
+        const seg = document.createElement('div');
+        seg.className = 'seg';
+        seg.style.width = '100%';
+        opts.forEach(([v, lbl]) => {
+          const b = document.createElement('button');
+          b.style.cssText = 'padding:5px 4px;font-size:11px;';
+          b.textContent = lbl;
+          if (v === curVal) b.className = 'on';
+          b.addEventListener('click', () => onPick(v));
+          seg.appendChild(b);
+        });
+        return seg;
+      };
+      panel.appendChild(mkSeg([[2,'2 ž.'],[3,'3 ž.'],[4,'4 ž.'],[5,'5 ž.'],[6,'6 ž.']], s.maxPlayers, v => sendSet({ maxPlayers: v })));
+      panel.appendChild(mkSeg([['transfer','Pervedamas'],['classic','Klasikinis']], s.mode, v => sendSet({ mode: v })));
+      panel.appendChild(mkSeg([[24,'24 k.'],[36,'36 k.'],[52,'52 k.']], s.deckSize || 36, v => sendSet({ deckSize: v })));
+      panel.appendChild(mkSeg([[false,'👥 Be botų'],[true,'🤖 Su AI']], !!s.fillBots, v => sendSet({ fillBots: v })));
+      panel.appendChild(mkSeg([[false,'Eilė: Įprasta'],[true,'🔀 Kas raundą']], !!s.shuffleSeats, v => sendSet({ shuffleSeats: v })));
+      panel.appendChild(mkSeg([[0,'Be laikm.'],[20,'⏱️ 20s'],[30,'⏱️ 30s']], s.turnTimerSec || 0, v => sendSet({ turnTimerSec: v })));
+      wrap.appendChild(panel);
+    }
+
+    actEl.appendChild(wrap);
   }
 
   function updateRematchUI(vs){
@@ -4798,16 +4860,16 @@
    * 6. WIRING & INITIALIZATION
    * ========================================================================= */
   bindSeg('soloBots', val => {
-    if (parseInt(val, 10) >= 4 && getSegVal('soloDeck') === '24'){
-      $('soloDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '36'));
-      toast('5 žaidėjams reikia bent 36 kortų kaladės.');
+    if (parseInt(val, 10) >= 4 && getSegVal('soloDeck') !== '52'){
+      $('soloDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '52'));
+      toast('5–6 žaidėjams naudojama pilna 52 kortų kaladė.');
     }
   });
   bindSeg('soloMode');
   bindSeg('soloDeck', val => {
-    if (val === '24' && parseInt(getSegVal('soloBots'), 10) >= 4){
-      $('soloDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '36'));
-      toast('5 žaidėjams 24 kortų neužtenka — parinkta 36 kortos.');
+    if (val !== '52' && parseInt(getSegVal('soloBots'), 10) >= 4){
+      $('soloDeck').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '52'));
+      toast('5–6 žaidėjams naudojama pilna 52 kortų kaladė.');
     }
   });
   bindSeg('soloSpeed');
